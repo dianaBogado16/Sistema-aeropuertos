@@ -43,7 +43,7 @@ create table reserva_pasaje(
     id_cliente                  int,
     f_reserva                   timestamp,
     nro_asiento                 int,
-    f_checkin                   timestamp,
+    f_check_in                  timestamp,
     estado                      char(10)
 );
 
