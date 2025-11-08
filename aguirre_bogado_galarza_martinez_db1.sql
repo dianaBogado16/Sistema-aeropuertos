@@ -97,7 +97,7 @@ begin
     alter table envio_email add constraint email_pk primary key (id_email);
     alter table datos_de_prueba add constraint prueba_pk primary key (id_orden);
 
-    raise notice 'FKs creadas! 😊';
+    raise notice 'PKs creadas! 😊';
 end;
 $$ language plpgsql;
 

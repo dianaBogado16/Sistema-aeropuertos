@@ -7,6 +7,7 @@ import(
 	"log"
 	"encoding/json"
 	"os"
+	"time"
 )
 
 func createDatabase() {
@@ -33,7 +34,8 @@ type Cliente struct {
 	id_cliente int
 	nombre, apellido string
 	dni int
-	f_nacimiento, telefono, email string
+	f_nacimiento time.Time
+	telefono, email string
 	}
 	
 type Aeropuerto struct {
@@ -42,14 +44,15 @@ type Aeropuerto struct {
 	
 type Ruta struct {
 	nro_ruta int
-	id_aeropuerto, id_aeropuerto_destino , duracion string
+	id_aeropuerto, id_aeropuerto_destino string
+	duracion time.Time
 	}
 	
 type Datos_prueba struct {
 	id_orden int
 	operacion string
 	nro_ruta int
-	f_salida_vuelo string
+	f_salida_vuelo time.Time
 	nro_asientos_totales int
 	}
 
@@ -57,8 +60,8 @@ func LoadData(){
 	LoadClientes()
 	LoadRuta()
 	LoadAeropuerto()
-	LoadDatosPrueba()
-	}
+	//LoadDatosPrueba()   tengo que arregla algunas cosas de la carga (verificacion de datos)
+ 	}
 	
 func LoadClientes{
 	archivoC = "clientes.json"
@@ -180,11 +183,52 @@ func LoadDatosPrueba(){
 			}
 		}
 }
+
+func AddPkandFk(){
+	db,err := sql.Open("postgres", "user=postgres host=localhost dbname=postgres sslmode=disable")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+	
+	_, err = db.Exec(`call crear_pks()`)
+	
+	if err != nil{
+		log.Fatalf("error al carga las PK")
+		}
+	
+	_, err = db.Exec(`call crear_fks()`)
+	
+	if err != nil{
+		log.Fatalf("error al carga las PK")
+		}
+	}
+
+func DeletePkandFk(){
+	db,err := sql.Open("postgres", "user=postgres host=localhost dbname=postgres sslmode=disable")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+	
+	_, err = db.Exec(`call borrar_pks()`)
+	
+	if err != nil{
+		log.Fatalf("error al carga las PK")
+		}
+	
+	_, err = db.Exec(`call borrar_fks()`)
+	
+	if err != nil{
+		log.Fatalf("error al carga las PK")
+		}
+	}
 	}
 
 
-
 func main() {
+	prendido := true
+	
 	var opcion int
 	fmt.Println("## Menú ##")
 	fmt.Println("Elegí una opción: ")
@@ -197,11 +241,31 @@ func main() {
 	fmt.Println("7  Iniciar pruebas")
 	fmt.Println("8  Cargar datos en BoltDB")
 	fmt.Println("0  Salir")
-	fmt.Scanln(&opcion)
 	
-	if opcion == 1 {
-		createDatabase()
+	for prendido {
+		fmt.Scanln(&opcion)
+		switch opcion{
+			case 1:
+				createDatabase()
+			case 2:
+				fmt.println("las tablas se crean al carga la base de datos")
+			case 3:
+				AddPKandFk()
+			case 4:
+				DeletePkandFk()
+			case 5:
+				LoadData()
+			case 6:
+				fmt.println("NO ESTA IMPLEMENTADO")
+			case 7:
+				fmt.println("NO ESTA IMPLEMENTADO")
+			case 8:
+				fmt.println("las tablas se crean al carga la base de datos")
+			case 0:
+				fmt.println("Chau\033[35m :) \033[0m")
+				prendido = false
+			default:
+				fmt.println("\033[31mNumero fuera de rango\033[0m vuelva a ingresar un valor")
+		}
 	}
-	
-
 }
