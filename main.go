@@ -29,179 +29,34 @@ func createDatabase() {
 }
 
 func createTables(db *sql.DB) {
-	if _, err := db.Exec(`create table cliente(
-		id_cliente int,
-		nombre text,
-		apellido text,
-		dni int,
-		fecha_nacimiento date,
-		telefono char(12),
-		email text
-		)`); err != nil {
+	sql, err := os.ReadFile("sql/load_tables.sql")
+	if err != nil {
 		log.Fatal(err)
 	}
 
-	if _, err := db.Exec(`create table aeropuerto(
-		id_aeropuerto char(3),
-		nombre text,
-		localidad text,
-		provincia text
-		);`); err != nil {
-		log.Fatal(err)
-	}
-
-	if _, err := db.Exec(`create table ruta(
-		nro_ruta int,
-		id_aeropuerto_origen char(3),
-		id_aeropuerto_destino char(3),
-		duracion interval
-		)`); err != nil {
-		log.Fatal(err)
-	}
-
-	if _, err := db.Exec(`create table vuelo(
-		id_vuelo int,
-		nro_ruta int,
-		fecha_salida date,
-		hora_salida time,
-		nro_asientos_totales int,
-		nro_asientos_disponibles int
-		)`); err != nil {
-		log.Fatal(err)
-	}
-
-	if _, err := db.Exec(`create table reserva_pasaje(
-		id_reserva int,
-		id_vuelo int,
-		id_cliente int,
-		f_reserva timestamp,
-		nro_asiento int,
-		f_check_in timestamp,
-		estado char(10)
-		)`); err != nil {
-		log.Fatal(err)
-	}
-
-	if _, err := db.Exec(`create table error(
-		id_error int,
-		operacion char(10),
-		nro_ruta int,
-		f_salida_vuelo timestamp,
-		nro_asientos_totales int,
-		id_vuelo int,
-		id_cliente int,
-		id_reserva int,
-		nro_asiento int,
-		f_error timestamp,
-		motivo varchar(80)
-		)`); err != nil {
-		log.Fatal(err)
-	}
-
-	if _, err := db.Exec(`create table envio_email(
-		id_email int,
-		f_generacion timestamp,
-		email_cliente text,
-		asunto text,
-		f_envio timestamp,
-		estado char(10)
-		)`); err != nil {
-		log.Fatal(err)
-	}
-
-	if _, err := db.Exec(`create table datos_de_prueba(
-		id_orden int,
-		operacion char(10),
-		nro_ruta int,
-		f_salida_vuelo timestamp,
-		nro_asientos_totales int,
-		id_vuelo int,
-		id_cliente int,
-		id_reserva int,
-		nro_asiento int
-		)`); err != nil {
+	if _, err := db.Exec(string(sql)); err != nil {
 		log.Fatal(err)
 	}
 }
 
 func createKeys(db *sql.DB) {
-	createPrimaryKeys(db)
-	createForeignKeys(db)
+	sql, err := os.ReadFile("sql/load_keys.sql")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if _, err := db.Exec(string(sql)); err != nil {
+		log.Fatal(err)
+	}
 }
 
 func removeKeys(db *sql.DB) {
-	deleteForeignKeys(db)
-	deletePrimaryKeys(db)
-}
-
-func createPrimaryKeys(db *sql.DB) {
-
-	if _, err := db.Exec(`
-		alter table cliente add constraint cliente_pk primary key (id_cliente);
-		alter table aeropuerto add constraint aeropuerto_pk primary key (id_aeropuerto);
-    	alter table ruta add constraint ruta_pk primary key (nro_ruta);
-    	alter table vuelo add constraint vuelo_pk primary key (id_vuelo);
-    	alter table reserva_pasaje add constraint reserva_pk primary key (id_reserva);
-      	alter table error add constraint error_pk primary key (id_error);
-       	alter table envio_email add constraint email_pk primary key (id_email);
-        alter table datos_de_prueba add constraint prueba_pk primary key (id_orden);
-		`); err != nil {
+	sql, err := os.ReadFile("sql/remove_keys.sql")
+	if err != nil {
 		log.Fatal(err)
 	}
-}
 
-func createForeignKeys(db *sql.DB) {
-	if _, err := db.Exec(`
-		alter table ruta add constraint ruta_origen_fk foreign key (id_aeropuerto_origen) references aeropuerto(id_aeropuerto);
-		alter table ruta add constraint ruta_destino_fk foreign key (id_aeropuerto_destino) references aeropuerto(id_aeropuerto);
-		alter table vuelo add constraint vuelo_ruta_fk foreign key (nro_ruta) references ruta(nro_ruta);
-		alter table reserva_pasaje add constraint reserva_vuelo_fk foreign key (id_vuelo) references vuelo(id_vuelo);
-		alter table reserva_pasaje add constraint reserva_cliente_fk foreign key (id_cliente) references cliente(id_cliente);
-		alter table error add constraint error_ruta_fk foreign key (nro_ruta) references ruta(nro_ruta);
-		alter table error add constraint error_vuelo_fk foreign key (id_vuelo) references vuelo(id_vuelo);
-		alter table error add constraint error_cliente_fk foreign key (id_cliente) references cliente(id_cliente);
-		alter table error add constraint error_reserva_fk foreign key (id_reserva) references reserva_pasaje(id_reserva);
-		alter table datos_de_prueba add constraint prueba_ruta_fk foreign key (nro_ruta) references ruta(nro_ruta);
-		alter table datos_de_prueba add constraint prueba_vuelo_fk foreign key (id_vuelo) references vuelo(id_vuelo);
-		alter table datos_de_prueba add constraint prueba_cliente_fk foreign key (id_cliente) references cliente(id_cliente);
-		alter table datos_de_prueba add constraint prueba_reserva_fk foreign key (id_reserva) references reserva_pasaje(id_reserva);
-		`); err != nil {
-		log.Fatal(err)
-	}
-}
-
-func deletePrimaryKeys(db *sql.DB) {
-
-	if _, err := db.Exec(`
-		alter table cliente drop constraint cliente_pk;
-	    alter table aeropuerto drop constraint aeropuerto_pk;
-	    alter table ruta drop constraint ruta_pk;
-	    alter table vuelo drop constraint vuelo_pk;
-	    alter table reserva_pasaje drop constraint reserva_pk;
-	    alter table error drop constraint error_pk;
-	    alter table envio_email drop constraint email_pk;
-	    alter table datos_de_prueba drop constraint prueba_pk;
-		`); err != nil {
-		log.Fatal(err)
-	}
-}
-
-func deleteForeignKeys(db *sql.DB) {
-	if _, err := db.Exec(`
-		alter table ruta drop constraint ruta_origen_fk;
-	    alter table ruta drop constraint ruta_destino_fk;
-	    alter table vuelo drop constraint vuelo_ruta_fk;
-	    alter table reserva_pasaje drop constraint reserva_vuelo_fk;
-	    alter table reserva_pasaje drop constraint reserva_cliente_fk;
-	    alter table error drop constraint error_ruta_fk;
-	    alter table error drop constraint error_vuelo_fk;
-	    alter table error drop constraint error_cliente_fk;
-	    alter table error drop constraint error_reserva_fk;
-	    alter table datos_de_prueba drop constraint prueba_ruta_fk;
-	    alter table datos_de_prueba drop constraint prueba_vuelo_fk;
-	    alter table datos_de_prueba drop constraint prueba_cliente_fk;
-	    alter table datos_de_prueba drop constraint prueba_reserva_fk;
-		`); err != nil {
+	if _, err := db.Exec(string(sql)); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -239,7 +94,7 @@ func loadData(db *sql.DB) {
 }
 
 func loadClientes(db *sql.DB) {
-	var archivoC = "clientes.json"
+	var archivoC = "data/clientes.json"
 
 	var data, err = os.ReadFile(archivoC)
 	if err != nil {
@@ -264,7 +119,7 @@ func loadClientes(db *sql.DB) {
 }
 
 func loadRuta(db *sql.DB) {
-	var archivoR = "rutas.json"
+	var archivoR = "data/rutas.json"
 
 	var data, err = os.ReadFile(archivoR)
 	if err != nil {
@@ -288,7 +143,7 @@ func loadRuta(db *sql.DB) {
 }
 
 func loadAeropuertos(db *sql.DB) {
-	var archivoA = "aeropuertos.json"
+	var archivoA = "data/aeropuertos.json"
 
 	var data, err = os.ReadFile(archivoA)
 	if err != nil {
@@ -311,7 +166,7 @@ func loadAeropuertos(db *sql.DB) {
 }
 
 func loadDatosPrueba(db *sql.DB) {
-	var archivoD = "datos_de_prueba.json"
+	var archivoD = "data/datos_de_prueba.json"
 
 	var data, err = os.ReadFile(archivoD)
 	if err != nil {
