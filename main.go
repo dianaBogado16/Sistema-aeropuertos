@@ -191,10 +191,24 @@ func loadDatosPrueba(db *sql.DB) {
 	}
 
 	for _, p := range pruebas {
-		fmt.Println(p.Id_Orden, p.Operacion, p.Nro_Ruta, p.F_Salida_Vuelo, p.Nro_Asientos_Totales,p.Id_Vuelo,p.Id_Cliente,p.Id_Reserva,p.Nro_Asiento)
-		_, err = db.Exec(`insert into datos_de_prueba(id_orden,operacion,nro_ruta,f_salida_vuelo,nro_asientos_totales,id_vuelo,id_cliente,id_reserva,nro_asiento)
-		values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.Id_Orden, p.Operacion, p.Nro_Ruta, p.F_Salida_Vuelo, p.Nro_Asientos_Totales,p.Id_Vuelo,p.Id_Cliente,p.Id_Reserva,p.Nro_Asiento)
-
+		switch p.Operacion{
+		case "apertura":
+			fmt.Println(p.Id_Orden, p.Operacion, p.Nro_Ruta, p.F_Salida_Vuelo, p.Nro_Asientos_Totales,p.Id_Vuelo,p.Id_Cliente,p.Id_Reserva,p.Nro_Asiento)
+			_, err = db.Exec(`insert into datos_de_prueba(id_orden,operacion,nro_ruta,f_salida_vuelo,nro_asientos_totales,id_vuelo,id_cliente,id_reserva,nro_asiento)
+			values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.Id_Orden, p.Operacion, p.Nro_Ruta, p.F_Salida_Vuelo, p.Nro_Asientos_Totales,nil,nil,nil,nil)
+		case "reserva":
+			fmt.Println(p.Id_Orden, p.Operacion, p.Nro_Ruta, p.F_Salida_Vuelo, p.Nro_Asientos_Totales,p.Id_Vuelo,p.Id_Cliente,p.Id_Reserva,p.Nro_Asiento)
+			_, err = db.Exec(`insert into datos_de_prueba(id_orden,operacion,nro_ruta,f_salida_vuelo,nro_asientos_totales,id_vuelo,id_cliente,id_reserva,nro_asiento)
+			values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.Id_Orden, p.Operacion, nil, nil, nil,p.Id_Vuelo,p.Id_Cliente,nil,nil)
+		case "check_in":
+			fmt.Println(p.Id_Orden, p.Operacion, p.Nro_Ruta, p.F_Salida_Vuelo, p.Nro_Asientos_Totales,p.Id_Vuelo,p.Id_Cliente,p.Id_Reserva,p.Nro_Asiento)
+			_, err = db.Exec(`insert into datos_de_prueba(id_orden,operacion,nro_ruta,f_salida_vuelo,nro_asientos_totales,id_vuelo,id_cliente,id_reserva,nro_asiento)
+			values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.Id_Orden, p.Operacion, nil, nil, nil,nil,p.Id_Cliente,p.Id_Reserva,p.Nro_Asiento)
+		case "anulacion":
+			fmt.Println(p.Id_Orden, p.Operacion, p.Nro_Ruta, p.F_Salida_Vuelo, p.Nro_Asientos_Totales,p.Id_Vuelo,p.Id_Cliente,p.Id_Reserva,p.Nro_Asiento)
+			_, err = db.Exec(`insert into datos_de_prueba(id_orden,operacion,nro_ruta,f_salida_vuelo,nro_asientos_totales,id_vuelo,id_cliente,id_reserva,nro_asiento)
+			values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.Id_Orden, p.Operacion, nil, nil, nil,nil,p.Id_Cliente,p.Id_Reserva,nil)
+		}
 		if err != nil {
 			log.Fatalf("ERROR al cargar el dato de prueba %d : %s", p.Id_Orden, err)
 		}
