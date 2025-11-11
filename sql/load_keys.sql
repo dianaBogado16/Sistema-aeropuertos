@@ -17,7 +17,3 @@ alter table error add constraint error_ruta_fk foreign key (nro_ruta) references
 alter table error add constraint error_vuelo_fk foreign key (id_vuelo) references vuelo(id_vuelo);
 alter table error add constraint error_cliente_fk foreign key (id_cliente) references cliente(id_cliente);
 alter table error add constraint error_reserva_fk foreign key (id_reserva) references reserva_pasaje(id_reserva);
-alter table datos_de_prueba add constraint prueba_ruta_fk foreign key (nro_ruta) references ruta(nro_ruta);
-alter table datos_de_prueba add constraint prueba_vuelo_fk foreign key (id_vuelo) references vuelo(id_vuelo);
-alter table datos_de_prueba add constraint prueba_cliente_fk foreign key (id_cliente) references cliente(id_cliente);
-alter table datos_de_prueba add constraint prueba_reserva_fk foreign key (id_reserva) references reserva_pasaje(id_reserva);
