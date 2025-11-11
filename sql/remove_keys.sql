@@ -1,0 +1,24 @@
+ -- FKs
+ alter table ruta drop constraint ruta_origen_fk;
+ alter table ruta drop constraint ruta_destino_fk;
+ alter table vuelo drop constraint vuelo_ruta_fk;
+ alter table reserva_pasaje drop constraint reserva_vuelo_fk;
+ alter table reserva_pasaje drop constraint reserva_cliente_fk;
+ alter table error drop constraint error_ruta_fk;
+ alter table error drop constraint error_vuelo_fk;
+ alter table error drop constraint error_cliente_fk;
+ alter table error drop constraint error_reserva_fk;
+ alter table datos_de_prueba drop constraint prueba_ruta_fk;
+ alter table datos_de_prueba drop constraint prueba_vuelo_fk;
+ alter table datos_de_prueba drop constraint prueba_cliente_fk;
+ alter table datos_de_prueba drop constraint prueba_reserva_fk;
+
+ -- PKs
+ alter table cliente drop constraint cliente_pk;
+ alter table aeropuerto drop constraint aeropuerto_pk;
+ alter table ruta drop constraint ruta_pk;
+ alter table vuelo drop constraint vuelo_pk;
+ alter table reserva_pasaje drop constraint reserva_pk;
+ alter table error drop constraint error_pk;
+ alter table envio_email drop constraint email_pk;
+ alter table datos_de_prueba drop constraint prueba_pk;
