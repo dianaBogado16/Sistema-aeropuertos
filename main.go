@@ -219,7 +219,7 @@ func main() {
 	var db *sql.DB
 	var dbname = "aguirre_bogado_galarza_martinez_db1"
 
-	fmt.Println("## Menú ##")
+	fmt.Println("\033[36m##\033[0m \033[33mMenú\033[0m \033[36m##\033[0m")
 	fmt.Println("Elegí una opción: ")
 	fmt.Println("1  Crear base de datos")
 	fmt.Println("2  Crear tablas")

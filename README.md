@@ -31,6 +31,12 @@ Durante el desarrollo del trabajo se presentaron dificultades iniciales al inten
 inserciòn de datos proveniente de los archivos JSON ya que descubrimos que el error
 provenia de la transformacion de cadenas de texto String a el tipo fechas Date
 
+Ademas a esto la carga de los datos del JSON al struck generado retornaba una lista de struck vacios
+debido a que no sabiamos que si las varibles del struck empezaban por minuscula, se convertian en 
+variable privadas si la posibilidad de cambiarlo. Con todo esto arreglado ya se puedo cargar los datos 
+a las tablas correspondiente.
+
+
 ## Implementaciòn
 
 ## Conclusiòn
