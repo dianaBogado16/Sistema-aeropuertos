@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"time"
 	_ "github.com/lib/pq"
 
 )
@@ -85,7 +86,7 @@ type Ruta struct {
 	Duracion 				string
 }
 
-//type Datos_prueba struct {
+type Datos_prueba struct {
 	// Respeten las convenciones
 	// Go: FSalidaVuelo
 	// sql: f_salida_vuelo
@@ -98,7 +99,7 @@ type Ruta struct {
 	Id_Cliente       		int       `json:"id_cliente"`
 	Id_Reserva    			int       `json:"id_reserva"`
 	Nro_Asiento    			int       `json:"nro_asiento"`
-
+	
 }
 
 func loadData(db *sql.DB) {
@@ -205,7 +206,7 @@ func loadDatosPrueba(db *sql.DB) {
 			values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.Id_Orden, p.Operacion, nil, nil, nil,nil,p.Id_Cliente,p.Id_Reserva,p.Nro_Asiento)
 		case "anulacion":
 			_, err = db.Exec(`insert into datos_de_prueba(id_orden,operacion,nro_ruta,f_salida_vuelo,nro_asientos_totales,id_vuelo,id_cliente,id_reserva,nro_asiento)
-			values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.Id_Orden, p.Operacion, nil, nil, nil,nil,p.Id_Cliente,p.Id_Reserva,nil)
+			values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.Id_Orden, p.Operacion, nil, nil, nil,nil,p.Id_Cliente,p.Id_Reserva,nil,)
 		}
 		if err != nil {
 			log.Fatalf("ERROR al cargar el dato de prueba %d : %s", p.Id_Orden, err)
@@ -213,8 +214,32 @@ func loadDatosPrueba(db *sql.DB) {
 	}
 }
 
-func main() {
+func initPruebas(db *sql.DB){
 
+	var rows , erro = db.Query(`select id_orden,operacion,id_vuelo,id_cliente from datos_de_prueba where operacion = 'reserva'`)
+	if erro != nil{
+		log.Fatalf("%s",erro)
+	}	
+	var reserva Datos_prueba
+	for rows.Next(){
+		if err := rows.Scan(&reserva.Id_Orden, &reserva.Operacion,&reserva.Id_Vuelo,&reserva.Id_Cliente); err !=nil{
+			log.Fatalf("%s",err)
+			}
+			var id_r int
+			
+			err = db.QueryRow(`insert reserva_pasaje values($1,$2,$3,$4,$5,$6)`,reserva.Id_Vuelo,reserva.Id_Cliente,time.Now().Format("2006/01/02 15:04"),nil,nil,nil).Scan(&id_r)
+			
+			if err != nil {
+				fmt.Println("-1 , no se a carga la orden con el ID: %d ",reserva.Id_Orden)
+			} else {
+				fmt.Println("Reserva creada existosamente, numero de reserva: %d", id_r)	
+			}
+	}
+
+}
+
+func main() {
+	
 	var opcion int
 	var running = true
 
@@ -267,6 +292,9 @@ func main() {
 		case 5:
 			loadData(db)
 			fmt.Println("Datos JSON cargados.")
+		case 6:
+			initPruebas(db)
+			
 		case 0:
 			fmt.Println("Saliendo...")
 			running = false
