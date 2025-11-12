@@ -27,7 +27,7 @@ create table ruta(
 );
 
 create table vuelo(
-    id_vuelo                    int,
+    id_vuelo                    serial,
     nro_ruta                    int,
     fecha_salida                date,
     hora_salida                 time,
@@ -38,7 +38,7 @@ create table vuelo(
 -- 1 <= nro_asiento <= vuelo.nro_asientos_totales. Se graba en check-in
 -- estado: reservado, confirmado, anulado
 create table reserva_pasaje(
-    id_reserva                  serial,
+    id_reserva                  int,
     id_vuelo                    int,
     id_cliente                  int,
     f_reserva                   timestamp,
@@ -194,14 +194,9 @@ begin
 	
 	 --falta el isolation "investigar" claudio
 	
+	-- esmuy incompleto el email pero les tendria que dejar trabajar con el check-in
 	insert envio_email values(select toChar(localtimestamp(),'YY-MM-DD HH24:MI'),email_c,'CheapFlights - reserva de pasaje','asunto - falta todos los datos',select toChar(localtimestamp(),'YY-MM-DD HH24:MI'),"reservado");
 	
 	return new;
 end;
 $$ language plpgsql
-
-create trigger reduccion_de_asiento_por_reserva
-after insert on reserva_pasaje
-for each row 
-execute procedure reducior_asiento_trigger();
-

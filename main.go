@@ -216,24 +216,41 @@ func loadDatosPrueba(db *sql.DB) {
 
 func initPruebas(db *sql.DB){
 
+	//DATOS DE PRUEBA POR LA FALTA DE APERTURA
+	//sin asientos
+	var _, err = db.Exec(`insert into vuelo values($1,$2,$3,$4,$5)`,1,5050,"2025-11-30","15:00",170)
+	if err != nil {
+		log.Fatalf("ERROR al cargar la prueba del vuelo %d : %s", 1, err)
+	}
+	//con asientos 2
+	_, err = db.Exec(`insert into vuelo values($1,$2,$3,$4,$5)`,2,5050,"2025-11-30","15:00",2)
+	if err != nil {
+		log.Fatalf("ERROR al cargar la prueba del vuelo %d : %s", 2, err)
+	}
+	
 	var rows , erro = db.Query(`select id_orden,operacion,id_vuelo,id_cliente from datos_de_prueba where operacion = 'reserva'`)
 	if erro != nil{
 		log.Fatalf("%s",erro)
-	}	
+	}
 	var reserva Datos_prueba
+	var dato int = 0
 	for rows.Next(){
+		dato++
 		if err := rows.Scan(&reserva.Id_Orden, &reserva.Operacion,&reserva.Id_Vuelo,&reserva.Id_Cliente); err !=nil{
 			log.Fatalf("%s",err)
 			}
+			fmt.Println(reserva.Id_Orden, reserva.Operacion,reserva.Id_Vuelo,reserva.Id_Cliente)
 			var id_r int
-			
-			err = db.QueryRow(`insert reserva_pasaje values($1,$2,$3,$4,$5,$6)`,reserva.Id_Vuelo,reserva.Id_Cliente,time.Now().Format("2006/01/02 15:04"),nil,nil,nil).Scan(&id_r)
+			err = db.QueryRow(`insert into reserva_pasaje(id_reserva,id_vuelo,id_cliente,f_reserva,nro_asiento,f_check_in,estado) values($1,$2,$3,$4,$5,$6,$7) returning id_reserva`,dato,reserva.Id_Vuelo,reserva.Id_Cliente,time.Now().Format("2006/01/02 15:04"),nil,nil,nil,).Scan(&id_r)
+			fmt.Println(id_r)
 			
 			if err != nil {
-				fmt.Println("-1 , no se a carga la orden con el ID: %d ",reserva.Id_Orden)
+				fmt.Println("-1 , no se a carga la orden con el ID: %d , %s",reserva.Id_Orden, err)
 			} else {
-				fmt.Println("Reserva creada existosamente, numero de reserva: %d", id_r)	
+				fmt.Println("Reserva creada existosamente, numero de reserva: %d", id_r)
 			}
+			
+			
 	}
 
 }
