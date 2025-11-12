@@ -85,8 +85,10 @@ type Ruta struct {
 	Duracion 				string
 }
 
-type Datos_prueba struct {
-	
+//type Datos_prueba struct {
+	// Respeten las convenciones
+	// Go: FSalidaVuelo
+	// sql: f_salida_vuelo
 	Id_Orden       			int       `json:"id_orden"`
 	Operacion   			string    `json:"operacion"`
 	Nro_Ruta      			int       `json:"nro_ruta"`
@@ -96,7 +98,7 @@ type Datos_prueba struct {
 	Id_Cliente       		int       `json:"id_cliente"`
 	Id_Reserva    			int       `json:"id_reserva"`
 	Nro_Asiento    			int       `json:"nro_asiento"`
-	
+
 }
 
 func loadData(db *sql.DB) {
@@ -212,7 +214,7 @@ func loadDatosPrueba(db *sql.DB) {
 }
 
 func main() {
-	
+
 	var opcion int
 	var running = true
 
