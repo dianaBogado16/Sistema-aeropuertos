@@ -7,8 +7,8 @@ import (
 	"log"
 	"os"
 	"time"
-	_ "github.com/lib/pq"
 
+	_ "github.com/lib/pq"
 )
 
 func createDatabase() {
@@ -63,43 +63,39 @@ func removeKeys(db *sql.DB) {
 }
 
 type Cliente struct {
-	Id_cliente   		int
-	Nombre 				string
-	Apellido        	string
-	Dni             	int
-	Fecha_nacimiento	string
-	Telefono			string
-	Email 				string
+	IdCliente       int    `json:"id_cliente"`
+	Nombre          string `json:"nombre"`
+	Apellido        string `json:"apellido"`
+	Dni             int    `json:"dni"`
+	FechaNacimiento string `json:"fecha_nacimiento"`
+	Telefono        string `json:"telefono"`
+	Email           string `json:"email"`
 }
 
 type Aeropuerto struct {
-	Id_Aeropuerto	string
-	Nombre 	  		string
-	Localidad 		string
-	Provincia 		string
+	IdAeropuerto string `json:"id_aeropuerto"`
+	Nombre       string `json:"nombre"`
+	Localidad    string `json:"localidad"`
+	Provincia    string `json:"provincia"`
 }
 
 type Ruta struct {
-	Nro_Ruta                 int
-	Id_Aeropuerto_Origen	string
-	Id_Aeropuerto_Destino	string
-	Duracion 				string
+	NroRuta             int    `json:"nro_ruta"`
+	IdAeropuertoOrigen  string `json:"id_aeropuerto_origen"`
+	IdAeropuertoDestino string `json:"id_aeropuerto_destino"`
+	Duracion            string `json:"duracion"`
 }
 
 type Datos_prueba struct {
-	// Respeten las convenciones
-	// Go: FSalidaVuelo
-	// sql: f_salida_vuelo
-	Id_Orden       			int       `json:"id_orden"`
-	Operacion   			string    `json:"operacion"`
-	Nro_Ruta      			int       `json:"nro_ruta"`
-	F_Salida_Vuelo    		string 	  `json:"f_salida_vuelo"`
-	Nro_Asientos_Totales 	int       `json:"nro_asientos_totales"`
-	Id_Vuelo       			int       `json:"id_vuelo"`
-	Id_Cliente       		int       `json:"id_cliente"`
-	Id_Reserva    			int       `json:"id_reserva"`
-	Nro_Asiento    			int       `json:"nro_asiento"`
-	
+	IdOrden            int    `json:"id_orden"`
+	Operacion          string `json:"operacion"`
+	NroRuta            int    `json:"nro_ruta"`
+	FSalidaVuelo       string `json:"f_salida_vuelo"`
+	NroAsientosTotales int    `json:"nro_asientos_totales"`
+	IdVuelo            int    `json:"id_vuelo"`
+	IdCliente          int    `json:"id_cliente"`
+	IdReserva          int    `json:"id_reserva"`
+	NroAsiento         int    `json:"nro_asiento"`
 }
 
 func loadData(db *sql.DB) {
@@ -126,7 +122,7 @@ func loadClientes(db *sql.DB) {
 	for _, cli := range clientes {
 		_, err = db.Exec(`insert into cliente(id_cliente,nombre,apellido,dni,fecha_nacimiento,telefono,email)
 		values ($1,$2,$3,$4,$5,$6,$7)`,
-			cli.Id_cliente, cli.Nombre, cli.Apellido, cli.Dni, cli.Fecha_nacimiento, cli.Telefono, cli.Email)
+			cli.IdCliente, cli.Nombre, cli.Apellido, cli.Dni, cli.FechaNacimiento, cli.Telefono, cli.Email)
 		if err != nil {
 			log.Fatalf("ERROR al cargar el cliente %s : %s", cli.Dni, err)
 		}
@@ -149,9 +145,9 @@ func loadRuta(db *sql.DB) {
 
 	for _, r := range rutas {
 		_, err = db.Exec(`insert into ruta(nro_ruta,id_aeropuerto_origen,id_aeropuerto_destino,duracion)
-		values($1,$2,$3,$4)`, r.Nro_Ruta, r.Id_Aeropuerto_Origen, r.Id_Aeropuerto_Destino, r.Duracion)
+		values($1,$2,$3,$4)`, r.NroRuta, r.IdAeropuertoOrigen, r.IdAeropuertoDestino, r.Duracion)
 		if err != nil {
-			log.Fatalf("ERROR al cargar las rutas %s : %s", r.Nro_Ruta, err)
+			log.Fatalf("ERROR al cargar las rutas %s : %s", r.NroRuta, err)
 		}
 	}
 }
@@ -172,9 +168,9 @@ func loadAeropuertos(db *sql.DB) {
 
 	for _, a := range aeropuertos {
 		_, err = db.Exec(`insert into aeropuerto(id_aeropuerto, nombre, localidad, provincia)
-		values($1,$2,$3,$4)`, a.Id_Aeropuerto, a.Nombre, a.Localidad, a.Provincia)
+		values($1,$2,$3,$4)`, a.IdAeropuerto, a.Nombre, a.Localidad, a.Provincia)
 		if err != nil {
-			log.Fatalf("ERROR al cargar el aeropuerto %s : %s", a.Id_Aeropuerto, err)
+			log.Fatalf("ERROR al cargar el aeropuerto %s : %s", a.IdAeropuerto, err)
 		}
 	}
 }
@@ -194,69 +190,68 @@ func loadDatosPrueba(db *sql.DB) {
 	}
 
 	for _, p := range pruebas {
-		switch p.Operacion{
+		switch p.Operacion {
 		case "apertura":
 			_, err = db.Exec(`insert into datos_de_prueba(id_orden,operacion,nro_ruta,f_salida_vuelo,nro_asientos_totales,id_vuelo,id_cliente,id_reserva,nro_asiento)
-			values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.Id_Orden, p.Operacion, p.Nro_Ruta, p.F_Salida_Vuelo, p.Nro_Asientos_Totales,nil,nil,nil,nil)
+			values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.IdOrden, p.Operacion, p.NroRuta, p.FSalidaVuelo, p.NroAsientosTotales, nil, nil, nil, nil)
 		case "reserva":
 			_, err = db.Exec(`insert into datos_de_prueba(id_orden,operacion,nro_ruta,f_salida_vuelo,nro_asientos_totales,id_vuelo,id_cliente,id_reserva,nro_asiento)
-			values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.Id_Orden, p.Operacion, nil, nil, nil,p.Id_Vuelo,p.Id_Cliente,nil,nil)
+			values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.IdOrden, p.Operacion, nil, nil, nil, p.IdVuelo, p.IdCliente, nil, nil)
 		case "check-in":
 			_, err = db.Exec(`insert into datos_de_prueba(id_orden,operacion,nro_ruta,f_salida_vuelo,nro_asientos_totales,id_vuelo,id_cliente,id_reserva,nro_asiento)
-			values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.Id_Orden, p.Operacion, nil, nil, nil,nil,p.Id_Cliente,p.Id_Reserva,p.Nro_Asiento)
+			values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.IdOrden, p.Operacion, nil, nil, nil, nil, p.IdCliente, p.IdReserva, p.NroAsiento)
 		case "anulacion":
 			_, err = db.Exec(`insert into datos_de_prueba(id_orden,operacion,nro_ruta,f_salida_vuelo,nro_asientos_totales,id_vuelo,id_cliente,id_reserva,nro_asiento)
-			values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.Id_Orden, p.Operacion, nil, nil, nil,nil,p.Id_Cliente,p.Id_Reserva,nil,)
+			values($1,$2,$3,$4,$5,$6,$7,$8,$9)`, p.IdOrden, p.Operacion, nil, nil, nil, nil, p.IdCliente, p.IdReserva, nil)
 		}
 		if err != nil {
-			log.Fatalf("ERROR al cargar el dato de prueba %d : %s", p.Id_Orden, err)
+			log.Fatalf("ERROR al cargar el dato de prueba %d : %s", p.IdOrden, err)
 		}
 	}
 }
 
-func initPruebas(db *sql.DB){
+func initPruebas(db *sql.DB) {
 
 	//DATOS DE PRUEBA POR LA FALTA DE APERTURA
 	//sin asientos
-	var _, err = db.Exec(`insert into vuelo values($1,$2,$3,$4,$5)`,1,5050,"2025-11-30","15:00",170)
+	var _, err = db.Exec(`insert into vuelo values($1,$2,$3,$4,$5)`, 1, 5050, "2025-11-30", "15:00", 170)
 	if err != nil {
 		log.Fatalf("ERROR al cargar la prueba del vuelo %d : %s", 1, err)
 	}
 	//con asientos 2
-	_, err = db.Exec(`insert into vuelo values($1,$2,$3,$4,$5)`,2,5050,"2025-11-30","15:00",2)
+	_, err = db.Exec(`insert into vuelo values($1,$2,$3,$4,$5)`, 2, 5050, "2025-11-30", "15:00", 2)
 	if err != nil {
 		log.Fatalf("ERROR al cargar la prueba del vuelo %d : %s", 2, err)
 	}
-	
-	var rows , erro = db.Query(`select id_orden,operacion,id_vuelo,id_cliente from datos_de_prueba where operacion = 'reserva'`)
-	if erro != nil{
-		log.Fatalf("%s",erro)
+
+	var rows, erro = db.Query(`select id_orden,operacion,id_vuelo,id_cliente from datos_de_prueba where operacion = 'reserva'`)
+	if erro != nil {
+		log.Fatalf("%s", erro)
 	}
 	var reserva Datos_prueba
 	var dato int = 0
-	for rows.Next(){
+	for rows.Next() {
 		dato++
-		if err := rows.Scan(&reserva.Id_Orden, &reserva.Operacion,&reserva.Id_Vuelo,&reserva.Id_Cliente); err !=nil{
-			log.Fatalf("%s",err)
-			}
-			fmt.Println(reserva.Id_Orden, reserva.Operacion,reserva.Id_Vuelo,reserva.Id_Cliente)
-			var id_r int
-			err = db.QueryRow(`insert into reserva_pasaje(id_reserva,id_vuelo,id_cliente,f_reserva,nro_asiento,f_check_in,estado) values($1,$2,$3,$4,$5,$6,$7) returning id_reserva`,dato,reserva.Id_Vuelo,reserva.Id_Cliente,time.Now().Format("2006/01/02 15:04"),nil,nil,nil,).Scan(&id_r)
-			fmt.Println(id_r)
-			
-			if err != nil {
-				fmt.Println("-1 , no se a carga la orden con el ID: %d , %s",reserva.Id_Orden, err)
-			} else {
-				fmt.Println("Reserva creada existosamente, numero de reserva: %d", id_r)
-			}
-			
-			
+		if err := rows.Scan(&reserva.IdOrden, &reserva.Operacion, &reserva.IdVuelo, &reserva.IdCliente); err != nil {
+			log.Fatalf("%s", err)
+		}
+		fmt.Println(reserva.IdOrden, reserva.Operacion, reserva.IdVuelo, reserva.IdCliente)
+		var id_r int
+		err = db.QueryRow(`insert into reserva_pasaje(id_reserva,id_vuelo,id_cliente,f_reserva,nro_asiento,f_check_in,estado) values($1,$2,$3,$4,$5,$6,$7) returning id_reserva`, dato, reserva.IdVuelo, reserva.IdCliente, time.Now().Format("2006/01/02 15:04"), nil, nil, nil).Scan(&id_r)
+		fmt.Println(id_r)
+
+		if err != nil {
+			fmt.Println("-1 , no se a carga la orden con el ID: %d , %s", reserva.IdOrden, err)
+		} else {
+			fmt.Println("Reserva creada existosamente, numero de reserva: %d", id_r)
+		}
+
 	}
 
 }
 
 func main() {
-	
+
 	var opcion int
 	var running = true
 
@@ -283,7 +278,7 @@ func main() {
 				db.Close()
 			}
 			createDatabase()
-			fmt.Println("Base de datos "+dbname+" creada.")
+			fmt.Println("Base de datos " + dbname + " creada.")
 		}
 
 		if db != nil {
@@ -311,7 +306,7 @@ func main() {
 			fmt.Println("Datos JSON cargados.")
 		case 6:
 			initPruebas(db)
-			
+
 		case 0:
 			fmt.Println("Saliendo...")
 			running = false
