@@ -86,7 +86,7 @@ type Ruta struct {
 	Duracion            string `json:"duracion"`
 }
 
-type Datos_prueba struct {
+type DatosPrueba struct {
 	IdOrden            int    `json:"id_orden"`
 	Operacion          string `json:"operacion"`
 	NroRuta            int    `json:"nro_ruta"`
@@ -124,7 +124,7 @@ func loadClientes(db *sql.DB) {
 		values ($1,$2,$3,$4,$5,$6,$7)`,
 			cli.IdCliente, cli.Nombre, cli.Apellido, cli.Dni, cli.FechaNacimiento, cli.Telefono, cli.Email)
 		if err != nil {
-			log.Fatalf("ERROR al cargar el cliente %s : %s", cli.Dni, err)
+			log.Fatalf("ERROR al cargar el cliente %d : %s", cli.Dni, err)
 		}
 	}
 }
@@ -147,7 +147,7 @@ func loadRuta(db *sql.DB) {
 		_, err = db.Exec(`insert into ruta(nro_ruta,id_aeropuerto_origen,id_aeropuerto_destino,duracion)
 		values($1,$2,$3,$4)`, r.NroRuta, r.IdAeropuertoOrigen, r.IdAeropuertoDestino, r.Duracion)
 		if err != nil {
-			log.Fatalf("ERROR al cargar las rutas %s : %s", r.NroRuta, err)
+			log.Fatalf("ERROR al cargar las rutas %d : %s", r.NroRuta, err)
 		}
 	}
 }
@@ -182,7 +182,7 @@ func loadDatosPrueba(db *sql.DB) {
 	if err != nil {
 		log.Fatalf("No se encontro el archivo %s : %v", archivoD, err)
 	}
-	var pruebas []Datos_prueba
+	var pruebas []DatosPrueba
 	err = json.Unmarshal(data, &pruebas)
 
 	if err != nil {
@@ -214,7 +214,7 @@ func initPruebas(db *sql.DB) {
 
 	//DATOS DE PRUEBA POR LA FALTA DE APERTURA
 	//sin asientos
-	var _, err = db.Exec(`insert into vuelo values($1,$2,$3,$4,$5)`, 1, 5050, "2025-11-30", "15:00", 170)
+	_, err := db.Exec(`insert into vuelo values($1,$2,$3,$4,$5)`, 1, 5050, "2025-11-30", "15:00", 170)
 	if err != nil {
 		log.Fatalf("ERROR al cargar la prueba del vuelo %d : %s", 1, err)
 	}
@@ -224,11 +224,11 @@ func initPruebas(db *sql.DB) {
 		log.Fatalf("ERROR al cargar la prueba del vuelo %d : %s", 2, err)
 	}
 
-	var rows, erro = db.Query(`select id_orden,operacion,id_vuelo,id_cliente from datos_de_prueba where operacion = 'reserva'`)
-	if erro != nil {
-		log.Fatalf("%s", erro)
+	rows, err := db.Query(`select id_orden,operacion,id_vuelo,id_cliente from datos_de_prueba where operacion = 'reserva'`)
+	if err != nil {
+		log.Fatalf("%s", err)
 	}
-	var reserva Datos_prueba
+	var reserva DatosPrueba
 	var dato int = 0
 	for rows.Next() {
 		dato++
@@ -236,14 +236,14 @@ func initPruebas(db *sql.DB) {
 			log.Fatalf("%s", err)
 		}
 		fmt.Println(reserva.IdOrden, reserva.Operacion, reserva.IdVuelo, reserva.IdCliente)
-		var id_r int
-		err = db.QueryRow(`insert into reserva_pasaje(id_reserva,id_vuelo,id_cliente,f_reserva,nro_asiento,f_check_in,estado) values($1,$2,$3,$4,$5,$6,$7) returning id_reserva`, dato, reserva.IdVuelo, reserva.IdCliente, time.Now().Format("2006/01/02 15:04"), nil, nil, nil).Scan(&id_r)
-		fmt.Println(id_r)
+		var r int
+		err = db.QueryRow(`insert into reserva_pasaje(id_reserva,id_vuelo,id_cliente,f_reserva,nro_asiento,f_check_in,estado) values($1,$2,$3,$4,$5,$6,$7) returning id_reserva`, dato, reserva.IdVuelo, reserva.IdCliente, time.Now().Format("2006/01/02 15:04"), nil, nil, nil).Scan(&r)
+		fmt.Println(r)
 
 		if err != nil {
-			fmt.Println("-1 , no se a carga la orden con el ID: %d , %s", reserva.IdOrden, err)
+			fmt.Print("-1 , no se ha cargado la orden con el ID: %d, %s\n", reserva.IdOrden, err)
 		} else {
-			fmt.Println("Reserva creada existosamente, numero de reserva: %d", id_r)
+			fmt.Print("Reserva creada existosamente, numero de reserva: %d\n", r)
 		}
 
 	}
