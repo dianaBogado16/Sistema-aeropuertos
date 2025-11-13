@@ -210,6 +210,36 @@ func loadDatosPrueba(db *sql.DB) {
 	}
 }
 
+func loadTriggerAndSP(db *sql.DB){
+	
+	var archivoSP = "sql/load_sp.sql"
+	sp , err := os.ReadFile(archivoSP)
+	
+	if err != nil {
+		log.Fatalf("ERROR no se pudo ingresar a los SP : %s", err)
+	}
+	
+	if _, err := db.Exec(string(sp)) ; err !=nil{
+		log.Fatalf("ERROR no se pudieron cargarlo los SP a la base de datos : %s",err)
+	} 
+	
+	var archivoT = "sql/load_triggers.sql"
+	
+	trigger , err := os.ReadFile(archivoT)
+	if err != nil {
+		log.Fatalf("ERROR no se pudo ingresar a los Trigger : %s", err)
+	}
+	
+	if _ , err := db.Exec(string(trigger)); err != nil{
+		log.Fatalf("ERROR no se pudieron cargarlo los Triggers a la base de datos : %s",err)
+	}
+	
+}
+
+
+
+
+
 func initPruebas(db *sql.DB) {
 
 	//DATOS DE PRUEBA POR LA FALTA DE APERTURA
@@ -223,6 +253,8 @@ func initPruebas(db *sql.DB) {
 	if err != nil {
 		log.Fatalf("ERROR al cargar la prueba del vuelo %d : %s", 2, err)
 	}
+	
+	
 
 	rows, err := db.Query(`select id_orden,operacion,id_vuelo,id_cliente from datos_de_prueba where operacion = 'reserva'`)
 	if err != nil {
@@ -235,15 +267,13 @@ func initPruebas(db *sql.DB) {
 		if err := rows.Scan(&reserva.IdOrden, &reserva.Operacion, &reserva.IdVuelo, &reserva.IdCliente); err != nil {
 			log.Fatalf("%s", err)
 		}
-		fmt.Println(reserva.IdOrden, reserva.Operacion, reserva.IdVuelo, reserva.IdCliente)
 		var r int
 		err = db.QueryRow(`insert into reserva_pasaje(id_reserva,id_vuelo,id_cliente,f_reserva,nro_asiento,f_check_in,estado) values($1,$2,$3,$4,$5,$6,$7) returning id_reserva`, dato, reserva.IdVuelo, reserva.IdCliente, time.Now().Format("2006/01/02 15:04"), nil, nil, nil).Scan(&r)
-		fmt.Println(r)
 
 		if err != nil {
-			fmt.Print("-1 , no se ha cargado la orden con el ID: %d, %s\n", reserva.IdOrden, err)
+			fmt.Println("-1 , no se ha cargado la orden con el ID_orden:", reserva.IdOrden, err)
 		} else {
-			fmt.Print("Reserva creada existosamente, numero de reserva: %d\n", r)
+			fmt.Println("Reserva creada existosamente, numero de reserva: ", r)
 		}
 
 	}
@@ -305,6 +335,8 @@ func main() {
 			loadData(db)
 			fmt.Println("Datos JSON cargados.")
 		case 6:
+			loadTriggerAndSP(db)
+		case 7:
 			initPruebas(db)
 
 		case 0:
