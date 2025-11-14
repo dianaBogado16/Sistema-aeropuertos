@@ -62,6 +62,32 @@ func removeKeys(db *sql.DB) {
 	}
 }
 
+func loadTriggerAndSP(db *sql.DB) {
+
+	var archivoSP = "sql/load_sp.sql"
+	sp, err := os.ReadFile(archivoSP)
+
+	if err != nil {
+		log.Fatalf("ERROR no se pudo ingresar a los SP : %s", err)
+	}
+
+	if _, err := db.Exec(string(sp)); err != nil {
+		log.Fatalf("ERROR no se pudieron cargarlo los SP a la base de datos : %s", err)
+	}
+
+	var archivoT = "sql/load_triggers.sql"
+
+	trigger, err := os.ReadFile(archivoT)
+	if err != nil {
+		log.Fatalf("ERROR no se pudo ingresar a los Trigger : %s", err)
+	}
+
+	if _, err := db.Exec(string(trigger)); err != nil {
+		log.Fatalf("ERROR no se pudieron cargarlo los Triggers a la base de datos : %s", err)
+	}
+
+}
+
 type Cliente struct {
 	IdCliente       int    `json:"id_cliente"`
 	Nombre          string `json:"nombre"`
@@ -210,36 +236,6 @@ func loadDatosPrueba(db *sql.DB) {
 	}
 }
 
-func loadTriggerAndSP(db *sql.DB){
-	
-	var archivoSP = "sql/load_sp.sql"
-	sp , err := os.ReadFile(archivoSP)
-	
-	if err != nil {
-		log.Fatalf("ERROR no se pudo ingresar a los SP : %s", err)
-	}
-	
-	if _, err := db.Exec(string(sp)) ; err !=nil{
-		log.Fatalf("ERROR no se pudieron cargarlo los SP a la base de datos : %s",err)
-	} 
-	
-	var archivoT = "sql/load_triggers.sql"
-	
-	trigger , err := os.ReadFile(archivoT)
-	if err != nil {
-		log.Fatalf("ERROR no se pudo ingresar a los Trigger : %s", err)
-	}
-	
-	if _ , err := db.Exec(string(trigger)); err != nil{
-		log.Fatalf("ERROR no se pudieron cargarlo los Triggers a la base de datos : %s",err)
-	}
-	
-}
-
-
-
-
-
 func initPruebas(db *sql.DB) {
 
 	//DATOS DE PRUEBA POR LA FALTA DE APERTURA
@@ -253,8 +249,6 @@ func initPruebas(db *sql.DB) {
 	if err != nil {
 		log.Fatalf("ERROR al cargar la prueba del vuelo %d : %s", 2, err)
 	}
-	
-	
 
 	rows, err := db.Query(`select id_orden,operacion,id_vuelo,id_cliente from datos_de_prueba where operacion = 'reserva'`)
 	if err != nil {
@@ -284,8 +278,6 @@ func main() {
 
 	var opcion int
 	var running = true
-
-	var db *sql.DB
 	var dbname = "aguirre_bogado_galarza_martinez_db1"
 
 	fmt.Println("\033[36m##\033[0m \033[33mMenú\033[0m \033[36m##\033[0m")
@@ -304,15 +296,8 @@ func main() {
 		fmt.Print("Inserte opcion: ")
 		fmt.Scanln(&opcion)
 		if opcion == 1 {
-			if db != nil {
-				db.Close()
-			}
 			createDatabase()
 			fmt.Println("Base de datos " + dbname + " creada.")
-		}
-
-		if db != nil {
-			db.Close()
 		}
 
 		db, err := sql.Open("postgres", "user=postgres dbname="+dbname+" sslmode=disable")
