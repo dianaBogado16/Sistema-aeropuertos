@@ -7,19 +7,25 @@ create or replace function apertura_vuelo(
 
 )
 
-returns int
-as $$
+returns int as $$
 declare
 	v_id_vuelo int;
 	v_id_error int;
 	v_now timestampt := localtimestamp(0);
+	
 begin
-
-	if not exists ( select 1 from ruta where nro_ruta = p_nro_ruta) then
-		select coalesce(max(id_error),0)+1 into v_id_error from error;
+	-- Verifico que la ruta existe
+	if not exists (
+		select 1 from ruta 
+		where nro_ruta = p_nro_ruta
+	) then
+	
+		select coalesce(max(id_error),0)+1 
+		into v_id_error 
+		from error;
 
 		insert into error(
-			id_error. operacion, nro_ruta, f_salida_vuelo,
+			id_error, operacion, nro_ruta, f_salida_vuelo,
 			nro_asientos_totales, id_vuelo, id_cliente, id_reserva,
 			nro_asiento, f_error, motivo
 		)
@@ -32,7 +38,71 @@ begin
 
 		return -1;
 	end if;
+	
+	-- fecha y hora de inicio deben ser posteriores a la hora actual
+	if(p_fecha::timestamp + p_hora) <= v_now then 
+		
+		select coalesce(max(id_error),0) +1
+		into v_id_error
+		from error;
+		
+		insert into error(
+			id_error, operacion, nro_ruta, f_salida_vuelo,
+			nro_asientos_totales, id_vuelo, id_cliente,
+			id_reserva, nro_asiento, f_error, motivo
+		)
+		values(
+			v_id_error, 'apertura', p_nro_ruta,
+			(p_fecha::timestap + p_hora), p_asientos,
+			null, null, null, null, v_now,
+			'no se permite abrir un nuevo vuelo con retroactividadd'
+		);
+		
+		return -1;
+	end if;
+	
+	-- cant. total de asientos debe ser mayor a 0
+	if p_asientos <=0 then
+	
+		select coalesce(max(id_error),0) +1
+		into v_id_error
+		from error;
+		
+		insert into error(
+			id_error, operacion, nro_ruta, f_salida_vuelo,
+			nro_asientos_totales, id_vuelo, id_cliente,
+			id_reserva, nro_asiento, f_error, motivo
+		)
+		values(
+			v_id_error, 'apertura', p_nro_ruta,
+			(p_fecha::timestamp + p_hora), p_asientos,
+			null, null, null, null, v_now,
+			'no se permite abrir un vuelo sin asientos disponibles'
+		);
+		
+		return -1;
+	end if;	
 
+	-- si todo sale bien, inserto el vuelo
+	select coalesce(max(id_vuelo), 0) +1
+	into v_id_vuelo
+	from vuelo;
+	
+	insert into vuelo(
+		id_vuelo, nro_ruta, fecha_salida, hora_salida,
+		nro_asientos_totales, nro_asientos_disponibles
+	)
+	values(
+		v_id_vuelo, p_nro_ruta, p_fecha, p_hora,
+		p_asientos, p_asientos
+	);
+	
+	return v_id_vuelo;
+	
+end;
+$$ language plpgsql;
+
+	
 -- Reserva
 create or replace function ingreso_reservas_trigger()
 returns trigger as
@@ -53,7 +123,7 @@ begin
 end;
 $$ language plpgsql;
 
---incompleto... faltan mas validaciones del sp
+
 create or replace function reducir_asiento_trigger()
 returns trigger as
 $$
