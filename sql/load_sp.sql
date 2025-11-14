@@ -18,6 +18,42 @@ end;
 $$ 
 language plpgsql;
 
+
+create or replace function apertura_vuelo(
+	p_nro_ruta int,
+	p_fecha date,
+	p_hora time,
+	p_asientos int
+
+)
+
+returns int
+as $$
+declare
+	v_id_vuelo int;
+	v_id_error int;
+	v_now timestampt := localtimestamp(0);
+begin
+
+	if not exists ( select 1 from ruta where nro_ruta = p_nro_ruta) then 
+		select coalesce(max(id_error),0)+1 into v_id_error from error;
+		
+		insert into error(
+			id_error. operacion, nro_ruta, f_salida_vuelo, 
+			nro_asientos_totales, id_vuelo, id_cliente, id_reserva,
+			nro_asiento, f_error, motivo
+		)
+		values(
+			v_id_error, 'apertura', p_nro_ruta,
+			(p_fecha::timestamp + p_hora), p_asientos,
+			null, null, null, null, v_now, 
+			'Numero de ruta no valido'
+		);
+		
+		return -1;
+	end if;
+	
+--incompleto... faltan mas validaciones del sp
 create or replace function reducir_asiento_trigger() 
 returns trigger as
 $$
@@ -41,4 +77,8 @@ begin
 	return new;
 end;
 $$ 
+
+
+
+
 language plpgsql;
