@@ -1,24 +1,4 @@
--- SPs de apertura de vuelos
-create or replace function ingreso_reservas_trigger()
-returns trigger as
-$$
-begin
-	if not exists (select 1 from vuelo where id_vuelo=new.id_vuelo) then
-		raise exception 'el vuelo no existe';
-	end if;
-	if not exists (select 1 from cliente where id_cliente=new.id_cliente) then
-		raise exception 'el cliente no existe';
-	end if;
-
-	if (select nro_asientos_disponibles from vuelo where id_vuelo=new.id_vuelo) <= 0 then
-		raise exception 'el vuelo ya esta lleno';
-	end if;
-
-	return new;
-end;
-$$
-language plpgsql;
-
+-- Apertura de vuelo
 create or replace function apertura_vuelo(
 	p_nro_ruta int,
 	p_fecha date,
@@ -53,6 +33,26 @@ begin
 		return -1;
 	end if;
 
+-- Reserva
+create or replace function ingreso_reservas_trigger()
+returns trigger as
+$$
+begin
+	if not exists (select 1 from vuelo where id_vuelo=new.id_vuelo) then
+		raise exception 'el vuelo no existe';
+	end if;
+	if not exists (select 1 from cliente where id_cliente=new.id_cliente) then
+		raise exception 'el cliente no existe';
+	end if;
+
+	if (select nro_asientos_disponibles from vuelo where id_vuelo=new.id_vuelo) <= 0 then
+		raise exception 'el vuelo ya esta lleno';
+	end if;
+
+	return new;
+end;
+$$ language plpgsql;
+
 --incompleto... faltan mas validaciones del sp
 create or replace function reducir_asiento_trigger()
 returns trigger as
@@ -79,8 +79,7 @@ end;
 $$
 language plpgsql;
 
-
--- Stored Procedures de check-in
+-- Check-in
 create or replace function check_in_asiento(p_id_reserva int, p_id_cliente int, p_nro_asiento int)
 returns boolean as $$
 declare
@@ -96,16 +95,16 @@ begin
     if not found then
         select coalesce(max(id_error),0)+1 into v_id_error from error;
         insert into error(id_error, operacion, id_reserva, id_cliente, f_error, motivo)
-        values(v_id_error, v_operacion, p_id_reserva, pid_cliente, localtimestamp(0), 'ID de reserva no valido.');
+        values(v_id_error, v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'ID de reserva no valido.');
         return false;
     end if;
 
     -- 2. El estado del registro correspondiente debe ser "reservado".
     if v_reserva.estado <> 'reservado' then
-    select coalesce(max(id_error), 0)+1 into v_id_error from error;
-			insert into error(id_error, operacion, id_reserva, id_cliente, f_error, motivo)
-			values(v_id_error, v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'Check-in ya realizado para el id de reserva.' )
-			return false;
+        select coalesce(max(id_error), 0)+1 into v_id_error from error;
+		insert into error(id_error, operacion, id_reserva, id_cliente, f_error, motivo)
+		values(v_id_error, v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'Check-in ya realizado para el id de reserva.' );
+		return false;
 	end if;
 
 	-- 3. El número de asiento debe tener un rango válido para el id del vuelo correspondiente.
@@ -114,7 +113,7 @@ begin
 	if not (p_nro_asiento between 1 and v_asientos_totales) then
 		select coalesce(max(id_error), 0)+1 into v_id_error from error;
 		insert into error(id_error, operacion, id_reserva, id_cliente, f_error, motivo)
-		values(v_id_error, v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'Número de asiento inexistente.')
+		values(v_id_error, v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'Número de asiento inexistente.');
 		return false;
 	end if;
 
@@ -123,12 +122,11 @@ begin
 		where id_vuelo = v_reserva.id_vuelo
 		and nro_asiento = p_nro_asiento
 		and estado = 'confirmado') then
-			select coalesce(max(id_error), 0)+1 into v_id_error from error;
+		    select coalesce(max(id_error), 0)+1 into v_id_error from error;
 			insert into error(id_error, operacion, id_reserva, id_cliente, f_error, motivo)
-			values(v_id_error, v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'Número de asiento ya ocupado.')
+			values(v_id_error, v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'Número de asiento ya ocupado.');
 			return false;
 	end if;
-
 
 	-- Actualización del registro.
 	update reserva_pasaje

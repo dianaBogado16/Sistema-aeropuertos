@@ -72,7 +72,8 @@ func loadTriggerAndSP(db *sql.DB) {
 	}
 
 	if _, err := db.Exec(string(sp)); err != nil {
-		log.Fatalf("ERROR no se pudieron cargarlo los SP a la base de datos : %s", err)
+		// log.Fatalf("ERROR no se pudieron cargarlo los SP a la base de datos : %s", err)
+		log.Fatal(err)
 	}
 
 	var archivoT = "sql/load_triggers.sql"
@@ -250,6 +251,7 @@ func initPruebas(db *sql.DB) {
 		log.Fatalf("ERROR al cargar la prueba del vuelo %d : %s", 2, err)
 	}
 
+	// Reserva
 	rows, err := db.Query(`select id_orden,operacion,id_vuelo,id_cliente from datos_de_prueba where operacion = 'reserva'`)
 	if err != nil {
 		log.Fatalf("%s", err)
@@ -271,7 +273,30 @@ func initPruebas(db *sql.DB) {
 		}
 
 	}
+	rows.Close()
 
+	// Check-In
+	rows, err = db.Query(`select id_orden, operacion, id_cliente, id_reserva, nro_asiento from datos_de_prueba where operacion = 'check-in'`)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	var checkIn DatosPrueba
+
+	for rows.Next() {
+		if err = rows.Scan(&checkIn.IdOrden, &checkIn.Operacion, &checkIn.IdCliente, &checkIn.IdReserva, &checkIn.NroAsiento); err != nil {
+			log.Fatal(err)
+		}
+		var exito bool
+		err := db.QueryRow(`select check_in_asiento($1, $2, $3)`, checkIn.IdReserva, checkIn.IdCliente, checkIn.NroAsiento).Scan(&exito)
+		if err != nil {
+			fmt.Printf("Error al cargar el check-in para la orden %d: %v\n", checkIn.IdOrden, err)
+		}
+		if exito {
+			fmt.Printf("Check-in para la orden %d (Reserva: %d) se realizo con exito.\n", checkIn.IdOrden, checkIn.IdReserva)
+		}
+	}
+	rows.Close()
 }
 
 func main() {
@@ -321,6 +346,7 @@ func main() {
 			fmt.Println("Datos JSON cargados.")
 		case 6:
 			loadTriggerAndSP(db)
+			fmt.Println("Stored procedures y triggers cargados.")
 		case 7:
 			initPruebas(db)
 
