@@ -11,7 +11,7 @@ returns int as $$
 declare
 	v_id_vuelo int;
 	v_id_error int;
-	v_now timestampt := localtimestamp(0);
+	v_now timestamp := localtimestamp(0);
 	
 begin
 	-- Verifico que la ruta existe
@@ -53,7 +53,7 @@ begin
 		)
 		values(
 			v_id_error, 'apertura', p_nro_ruta,
-			(p_fecha::timestap + p_hora), p_asientos,
+			(p_fecha::timestamp + p_hora), p_asientos,
 			null, null, null, null, v_now,
 			'no se permite abrir un nuevo vuelo con retroactividadd'
 		);
