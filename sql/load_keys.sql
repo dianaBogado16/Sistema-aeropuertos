@@ -17,3 +17,7 @@ alter table error add constraint error_ruta_fk foreign key (nro_ruta) references
 alter table error add constraint error_vuelo_fk foreign key (id_vuelo) references vuelo(id_vuelo);
 alter table error add constraint error_cliente_fk foreign key (id_cliente) references cliente(id_cliente);
 alter table error add constraint error_reserva_fk foreign key (id_reserva) references reserva_pasaje(id_reserva);
+
+-- Identidad en la tabla error para generar ids secuenciales.
+alter table error alter column id_error set not null;
+alter table error alter column id_error add generated always as identity;

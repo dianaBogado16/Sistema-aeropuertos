@@ -1,14 +1,16 @@
 # Trabajo Práctico Base De Datos I
 
+#### Tabla de contenidos
+
+1. [Introducción](#introduccion)
+2. [Descripción](#descripcion)
+3. [Implementación](#implementacion)
+      - [Check-in](#checkin)
+
+---
+<a name="introduccion" >
 
 ##  Introducción
-
-> [!WARNING]
-> Corrijan la ortografía, plz
-> Usen los acentos correctos: no existe la palabra 'pràctico'
-> Informe pobre, traten de completarlo.
-
-
 En el presente trabajo práctico se presenta el modelo de datos utilizado
 para almacenar y manejar la informacion de la reserva de pasajes de avion,
 de los clientes de la empresa 'CheapFlights'
@@ -21,10 +23,12 @@ rutas que utilizan los aviones.
 Ademas de encargarse de informar a los clientes cuando se realice una reserva
 un check-in o una anulación de algun pasaje.
 
+---
+
+---
+<a name="descripcion" >
 
 ## Descripción
-
-
 Se  abordan conceptos fundamentales incluyendo el uso del lenguaje de programación Go,
 la creación de estructuras de datos en SQL aprendiendo su sintaxis y el manejo de archivos
 JSON como medio de entrada y salida de información, ademas de afianzar
@@ -41,9 +45,17 @@ debido a que no sabiamos que si las varibles del struck empezaban por minuscula,
 variable privadas sin la posibilidad de cambiarlo, con todo esto arreglado ya se pudieron cargar los datos
 a las tablas correspondientes.
 
+---
 
+---
+<a name="implementacion" >
 ## Implementación
 
-## Conclusiòn
+
+<a name="checkin" >
+#### ✅ Check-In
 
 
+---
+
+## Conclusión

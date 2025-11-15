@@ -4,7 +4,6 @@ create or replace function apertura_vuelo(
 	p_fecha date,
 	p_hora time,
 	p_asientos int
-
 )
 
 returns int
@@ -16,19 +15,20 @@ declare
 begin
 
 	if not exists ( select 1 from ruta where nro_ruta = p_nro_ruta) then
-		select coalesce(max(id_error),0)+1 into v_id_error from error;
+		-- select coalesce(max(id_error),0)+1 into v_id_error from error;
 
 		insert into error(
-			id_error. operacion, nro_ruta, f_salida_vuelo,
+			operacion, nro_ruta, f_salida_vuelo,
 			nro_asientos_totales, id_vuelo, id_cliente, id_reserva,
 			nro_asiento, f_error, motivo
 		)
 		values(
-			v_id_error, 'apertura', p_nro_ruta,
+			'apertura', p_nro_ruta,
 			(p_fecha::timestamp + p_hora), p_asientos,
 			null, null, null, null, v_now,
 			'Numero de ruta no valido'
-		);
+		)
+		returning id_error into v_id_error;
 
 		return -1;
 	end if;
@@ -72,7 +72,8 @@ begin
 	-- esmuy incompleto el email pero les tendria que dejar trabajar con el check-in
 	select coalesce(max(id_email),0)+1 into id_e from envio_email;
 	select email into email_c from cliente where id_cliente = new.id_cliente;
-	insert into envio_email(id_email,f_generacion,email_cliente,asunto,f_envio,estado) values(id_e,localtimestamp(0),email_c,'CheapFlights - reserva de pasaje',localtimestamp(0),'reservado');
+	insert into envio_email(id_email,f_generacion,email_cliente,asunto,f_envio,estado)
+	values(id_e,localtimestamp(0),email_c,'CheapFlights - reserva de pasaje',localtimestamp(0),'reservado');
 
 	return new;
 end;
@@ -93,17 +94,19 @@ begin
 
     -- 1. El id de reserva debe estar asociado a un cliente
     if not found then
-        select coalesce(max(id_error),0)+1 into v_id_error from error;
-        insert into error(id_error, operacion, id_reserva, id_cliente, f_error, motivo)
-        values(v_id_error, v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'ID de reserva no valido.');
+        --select coalesce(max(id_error),0)+1 into v_id_error from error;
+        insert into error(operacion, id_reserva, id_cliente, f_error, motivo)
+        values(v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'ID de reserva no valido.')
+        returning id_error into v_id_error;
         return false;
     end if;
 
     -- 2. El estado del registro correspondiente debe ser "reservado".
     if v_reserva.estado <> 'reservado' then
-        select coalesce(max(id_error), 0)+1 into v_id_error from error;
-		insert into error(id_error, operacion, id_reserva, id_cliente, f_error, motivo)
-		values(v_id_error, v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'Check-in ya realizado para el id de reserva.' );
+        -- select coalesce(max(id_error), 0)+1 into v_id_error from error;
+        insert into error(operacion, id_reserva, id_cliente, f_error, motivo)
+		values(v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'Check-in ya realizado para el id de reserva.' )
+		returning id_error into v_id_error;
 		return false;
 	end if;
 
@@ -111,9 +114,10 @@ begin
 	select nro_asientos_totales into v_asientos_totales from vuelo where id_vuelo = v_reserva.id_vuelo;
 
 	if not (p_nro_asiento between 1 and v_asientos_totales) then
-		select coalesce(max(id_error), 0)+1 into v_id_error from error;
-		insert into error(id_error, operacion, id_reserva, id_cliente, f_error, motivo)
-		values(v_id_error, v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'Número de asiento inexistente.');
+		-- select coalesce(max(id_error), 0)+1 into v_id_error from error;
+		insert into error(operacion, id_reserva, id_cliente, f_error, motivo)
+		values(v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'Número de asiento inexistente.')
+		returning id_error into v_id_error;
 		return false;
 	end if;
 
@@ -122,9 +126,10 @@ begin
 		where id_vuelo = v_reserva.id_vuelo
 		and nro_asiento = p_nro_asiento
 		and estado = 'confirmado') then
-		    select coalesce(max(id_error), 0)+1 into v_id_error from error;
-			insert into error(id_error, operacion, id_reserva, id_cliente, f_error, motivo)
-			values(v_id_error, v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'Número de asiento ya ocupado.');
+		    -- select coalesce(max(id_error), 0)+1 into v_id_error from error;
+			insert into error(operacion, id_reserva, id_cliente, f_error, motivo)
+			values(v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'Número de asiento ya ocupado.')
+			returning id_error into v_id_error;
 			return false;
 	end if;
 
