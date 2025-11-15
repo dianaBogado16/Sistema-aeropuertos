@@ -243,13 +243,11 @@ func initPruebas(db *sql.DB) {
 	rows, err := db.Query(`
 		select id_orden, nro_ruta, f_salida_vuelo, nro_asientos_totales
 		from datos_de_prueba
-		where operacion= 'apertura'
+		where operacion = 'apertura'
 	`)
 	if err != nil {
 		log.Fatalf("%s", err)
 	}
-
-	rows.Close()
 
 	var apertura DatosPrueba
 
