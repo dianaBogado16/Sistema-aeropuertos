@@ -108,48 +108,98 @@ $$ language plpgsql;
 create or replace function ingreso_reservas_trigger()
 returns trigger as
 $$
+declare
+	op char(10) := 'reserva';
+	asientos int;
+	email_c text;
+	cuerpo_email text;
+
 begin
+
 	if not exists (select 1 from vuelo where id_vuelo=new.id_vuelo) then
+		insert into error(operacion, id_vuelo, id_cliente, id_reserva, f_error, motivo)
+		values(op, new.id_vuelo, new.id_cliente, new.id_reserva, localtimestamp(0), 'el vuelo no existe')
 		raise exception 'el vuelo no existe';
 	end if;
 	if not exists (select 1 from cliente where id_cliente=new.id_cliente) then
+		insert into error(operacion, id_vuelo, id_cliente, id_reserva, f_error, motivo)
+		values(op, new.id_vuelo, new.id_cliente, new.id_reserva, localtimestamp(0), 'el cliente no existe')
 		raise exception 'el cliente no existe';
 	end if;
 
 	if (select nro_asientos_disponibles from vuelo where id_vuelo=new.id_vuelo) <= 0 then
+		insert into error(operacion, id_vuelo, id_cliente, id_reserva, f_error, motivo)
+		values(op, new.id_vuelo, new.id_cliente, new.id_reserva, localtimestamp(0), 'el vuelo ya esta lleno')
 		raise exception 'el vuelo ya esta lleno';
 	end if;
 
-	return new;
-end;
-$$ language plpgsql;
+	select nro_asientos_disponibles into asientos from vuelo where id_vuelo=new.id_vuelo for update;  --falta el isolation (claudio)
 
-
-create or replace function reducir_asiento_trigger()
-returns trigger as
-$$
-declare
-	asientos int;
-	id_e int;
-	email_c text;
-begin
-	select nro_asientos_disponibles into asientos from vuelo where id_vuelo=new.id_vuelo;
 	asientos := asientos -1;
 
 	update vuelo set nro_asientos_disponibles = asientos where id_vuelo = new.id_vuelo;
 
-	 --falta el isolation "investigar" claudio
-
-	-- esmuy incompleto el email pero les tendria que dejar trabajar con el check-in
-	select coalesce(max(id_email),0)+1 into id_e from envio_email;
+	cuerpo_email := select crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo);
 	select email into email_c from cliente where id_cliente = new.id_cliente;
-	insert into envio_email(id_email,f_generacion,email_cliente,asunto,f_envio,estado)
-	values(id_e,localtimestamp(0),email_c,'CheapFlights - reserva de pasaje',localtimestamp(0),'reservado');
+	insert into envio_email(f_generacion,email_cliente,asunto,f_envio,estado)
+	values(localtimestamp(0),email_c,'CheapFlights - reserva de pasaje',cuerpo_email,localtimestamp(0),'reservado');
 
 	return new;
 end;
 $$
 language plpgsql;
+
+
+create or replace function crear_cuerpo_email(p_id_reserva int,p_id_cliente int,p_id_vuelo int)
+retuerns text as $$
+declare
+	v_cuerpo text;
+	v_aeropuero_origen aeropuerto%rowtype;
+	v_aeropuero_destino aeropuerto%rowtype;
+	v_fecha_salida date;
+	v_hora_salida time;
+
+begin
+	select * into v_aeropuero_origen from aeropuerto
+	where id_aeropuerto = (
+		select aeropuerto_origen from ruta
+		where nro_ruta = (
+			select nro_ruta from vuelo v
+			where v.id_vuelo = p_id_vuelo
+		)
+	);
+
+	select * into v_aeropuerto_destino from aeropuerto
+	where id_aeropuerto = (
+		select aeropuerto_destino from ruta
+		where nro_ruta = (
+			select nro_ruta from vuelo v
+			where v.id_vuelo = p_id_vuelo
+	)
+	);
+
+	v_cuerpo := 'Estimado cliente,' || chr(10) ||
+		'Su reserva ha sido realizada con exito.' || chr(10) ||
+		'ID de reserva: ' || p_id_reserva || chr(10) ||
+		'ID de cliente: ' || p_id_cliente || chr(10) ||
+		'ID de vuelo: ' || p_id_vuelo || chr(10) ||
+		'Aeropuerto de origen: ' || v_aeropuero_origen || chr(10) ||
+		'ID Aeropuerto de origen: ' || v_aeropuero_origen.id_aeropuerto || chr(10) ||
+		'Localidad Aeropuerto de origen: ' || v_aeropuero_origen.localidad || chr(10) ||
+		'Provincia Aeropuerto de origen: ' || v_aeropuero_origen.provincia || chr(10) ||
+		'Aeropuerto de destino: ' || v_aeropuero_destino || chr(10) ||
+		'ID Aeropuerto de destino: ' || v_aeropuero_destino.id_aeropuerto || chr(10) ||
+		'Localidad Aeropuerto de destino: ' || v_aeropuero_destino.localidad || chr(10) ||
+		'Provincia Aeropuerto de destino: ' || v_aeropuero_destino.provincia || chr(10) ||
+		'Fecha de salida: ' || v_fecha_salida || chr(10) ||
+		'Hora de salida: ' || v_hora_salida || chr(10) || chr(10) ||
+
+		'Gracias por elegir CheapFlights.';
+	return v_cuerpo;
+
+end;
+$$ language plpgsql;
+
 
 -- Check-in
 create or replace function check_in_asiento(p_id_reserva int, p_id_cliente int, p_nro_asiento int)

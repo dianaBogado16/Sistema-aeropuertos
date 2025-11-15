@@ -291,14 +291,14 @@ func initPruebas(db *sql.DB) {
 	}
 
 	var reserva DatosPrueba
-	var dato int = 0
+
 	for rows.Next() {
-		dato++
+
 		if err := rows.Scan(&reserva.IdOrden, &reserva.Operacion, &reserva.IdVuelo, &reserva.IdCliente); err != nil {
 			log.Fatalf("%s", err)
 		}
 		var r int
-		err = db.QueryRow(`insert into reserva_pasaje(id_reserva,id_vuelo,id_cliente,f_reserva,nro_asiento,f_check_in,estado) values($1,$2,$3,$4,$5,$6,$7) returning id_reserva`, dato, reserva.IdVuelo, reserva.IdCliente, time.Now().Format("2006/01/02 15:04"), nil, nil, nil).Scan(&r)
+		err = db.QueryRow(`insert into reserva_pasaje(id_vuelo,id_cliente,f_reserva,nro_asiento,f_check_in,estado) values($1,$2,$3,$4,$5,$6) returning id_reserva`, reserva.IdVuelo, reserva.IdCliente, time.Now().Format("2006/01/02 15:04"), nil, nil, nil).Scan(&r)
 
 		if err != nil {
 			fmt.Println("-1 , no se ha cargado la orden con el ID_orden:", reserva.IdOrden, err)
