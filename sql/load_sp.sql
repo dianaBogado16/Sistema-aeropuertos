@@ -141,7 +141,7 @@ begin
 
 	cuerpo_email := select crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo);
 	select email into email_c from cliente where id_cliente = new.id_cliente;
-	insert into envio_email(f_generacion,email_cliente,asunto,f_envio,estado)
+	insert into envio_email(f_generacion,email_cliente,asunto,cuerpo,f_envio,estado)
 	values(localtimestamp(0),email_c,'CheapFlights - reserva de pasaje',cuerpo_email,localtimestamp(0),'reservado');
 
 	return new;

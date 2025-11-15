@@ -64,6 +64,7 @@ create table envio_email(
     f_generacion                timestamp,
     email_cliente               text,
     asunto                      text,
+    cuerpo                      text,
     f_envio                     timestamp,
     estado                      char(10)
 );
