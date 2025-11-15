@@ -133,7 +133,7 @@ begin
 		raise exception 'el vuelo ya esta lleno';
 	end if;
 
-	select nro_asientos_disponibles into asientos from vuelo where id_vuelo=new.id_vuelo for update;  --falta el isolation (claudio)
+	select nro_asientos_disponibles into asientos from vuelo where id_vuelo=new.id_vuelo for update;  --agregue el "for UPDATE" para el isolation (claudio)
 
 	asientos := asientos -1;
 
