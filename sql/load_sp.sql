@@ -117,19 +117,19 @@ declare
 begin
 
 	if not exists (select 1 from vuelo where id_vuelo=new.id_vuelo) then
-		insert into error(operacion, id_vuelo, id_cliente, id_reserva, f_error, motivo)
-		values(op, new.id_vuelo, new.id_cliente, new.id_reserva, localtimestamp(0), 'el vuelo no existe')
+		---insert into error(operacion, id_vuelo, id_cliente, id_reserva, f_error, motivo)
+		--values(op, new.id_vuelo, new.id_cliente, new.id_reserva, localtimestamp(0), 'el vuelo no existe')
 		raise exception 'el vuelo no existe';
 	end if;
 	if not exists (select 1 from cliente where id_cliente=new.id_cliente) then
-		insert into error(operacion, id_vuelo, id_cliente, id_reserva, f_error, motivo)
-		values(op, new.id_vuelo, new.id_cliente, new.id_reserva, localtimestamp(0), 'el cliente no existe')
+		--insert into error(operacion, id_vuelo, id_cliente, id_reserva, f_error, motivo)
+		--values(op, new.id_vuelo, new.id_cliente, new.id_reserva, localtimestamp(0), 'el cliente no existe')
 		raise exception 'el cliente no existe';
 	end if;
 
 	if (select nro_asientos_disponibles from vuelo where id_vuelo=new.id_vuelo) <= 0 then
-		insert into error(operacion, id_vuelo, id_cliente, id_reserva, f_error, motivo)
-		values(op, new.id_vuelo, new.id_cliente, new.id_reserva, localtimestamp(0), 'el vuelo ya esta lleno')
+		--insert into error(operacion, id_vuelo, id_cliente, id_reserva, f_error, motivo)
+		--values(op, id_vuelo, id_cliente, id_reserva, localtimestamp(0), 'el vuelo ya esta lleno')
 		raise exception 'el vuelo ya esta lleno';
 	end if;
 
@@ -139,7 +139,7 @@ begin
 
 	update vuelo set nro_asientos_disponibles = asientos where id_vuelo = new.id_vuelo;
 
-	cuerpo_email := select crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo);
+	cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo);
 	select email into email_c from cliente where id_cliente = new.id_cliente;
 	insert into envio_email(f_generacion,email_cliente,asunto,cuerpo,f_envio,estado)
 	values(localtimestamp(0),email_c,'CheapFlights - reserva de pasaje',cuerpo_email,localtimestamp(0),'reservado');
@@ -151,18 +151,18 @@ language plpgsql;
 
 
 create or replace function crear_cuerpo_email(p_id_reserva int,p_id_cliente int,p_id_vuelo int)
-retuerns text as $$
+returns text as $$
 declare
 	v_cuerpo text;
-	v_aeropuero_origen aeropuerto%rowtype;
-	v_aeropuero_destino aeropuerto%rowtype;
+	v_aeropuerto_origen aeropuerto%rowtype;
+	v_aeropuerto_destino aeropuerto%rowtype;
 	v_fecha_salida date;
 	v_hora_salida time;
 
 begin
-	select * into v_aeropuero_origen from aeropuerto
+	select * into v_aeropuerto_origen from aeropuerto
 	where id_aeropuerto = (
-		select aeropuerto_origen from ruta
+		select r.id_aeropuerto_origen from ruta r
 		where nro_ruta = (
 			select nro_ruta from vuelo v
 			where v.id_vuelo = p_id_vuelo
@@ -171,7 +171,7 @@ begin
 
 	select * into v_aeropuerto_destino from aeropuerto
 	where id_aeropuerto = (
-		select aeropuerto_destino from ruta
+		select r.id_aeropuerto_destino from ruta r
 		where nro_ruta = (
 			select nro_ruta from vuelo v
 			where v.id_vuelo = p_id_vuelo
@@ -183,16 +183,16 @@ begin
 		'ID de reserva: ' || p_id_reserva || chr(10) ||
 		'ID de cliente: ' || p_id_cliente || chr(10) ||
 		'ID de vuelo: ' || p_id_vuelo || chr(10) ||
-		'Aeropuerto de origen: ' || v_aeropuero_origen || chr(10) ||
-		'ID Aeropuerto de origen: ' || v_aeropuero_origen.id_aeropuerto || chr(10) ||
-		'Localidad Aeropuerto de origen: ' || v_aeropuero_origen.localidad || chr(10) ||
-		'Provincia Aeropuerto de origen: ' || v_aeropuero_origen.provincia || chr(10) ||
-		'Aeropuerto de destino: ' || v_aeropuero_destino || chr(10) ||
-		'ID Aeropuerto de destino: ' || v_aeropuero_destino.id_aeropuerto || chr(10) ||
-		'Localidad Aeropuerto de destino: ' || v_aeropuero_destino.localidad || chr(10) ||
-		'Provincia Aeropuerto de destino: ' || v_aeropuero_destino.provincia || chr(10) ||
+		'Aeropuerto de origen: ' || v_aeropuerto_origen.nombre || chr(10) ||
+		'ID Aeropuerto de origen: ' || v_aeropuerto_origen.id_aeropuerto || chr(10) ||
+		'Localidad Aeropuerto de origen: ' || v_aeropuerto_origen.localidad || chr(10) ||
+		'Provincia Aeropuerto de origen: ' || v_aeropuerto_origen.provincia || chr(10) ||
+		'Aeropuerto de destino: ' || v_aeropuerto_destino.nombre || chr(10) ||
+		'ID Aeropuerto de destino: ' || v_aeropuerto_destino.id_aeropuerto || chr(10) ||
+		'Localidad Aeropuerto de destino: ' || v_aeropuerto_destino.localidad || chr(10) ||
+		'Provincia Aeropuerto de destino: ' || v_aeropuerto_destino.provincia || chr(10) ||
 		'Fecha de salida: ' || v_fecha_salida || chr(10) ||
-		'Hora de salida: ' || v_hora_salida || chr(10) || chr(10) ||
+		'Hora de salida: ' || v_hora_salida || chr(10) ||
 
 		'Gracias por elegir CheapFlights.';
 	return v_cuerpo;

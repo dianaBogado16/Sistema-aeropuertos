@@ -27,3 +27,4 @@ alter table envio_email alter column id_email add generated always as identity;
 
 alter table reserva_pasaje alter column id_reserva set not null;
 alter table reserva_pasaje alter column id_reserva add generated always as identity;
+
