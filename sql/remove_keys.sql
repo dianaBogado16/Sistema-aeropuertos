@@ -8,10 +8,7 @@
  alter table error drop constraint error_vuelo_fk;
  alter table error drop constraint error_cliente_fk;
  alter table error drop constraint error_reserva_fk;
- alter table datos_de_prueba drop constraint prueba_ruta_fk;
- alter table datos_de_prueba drop constraint prueba_vuelo_fk;
- alter table datos_de_prueba drop constraint prueba_cliente_fk;
- alter table datos_de_prueba drop constraint prueba_reserva_fk;
+
 
  -- PKs
  alter table cliente drop constraint cliente_pk;
@@ -21,4 +18,7 @@
  alter table reserva_pasaje drop constraint reserva_pk;
  alter table error drop constraint error_pk;
  alter table envio_email drop constraint email_pk;
- alter table datos_de_prueba drop constraint prueba_pk;
+ 
+ -- Eliminar Identidad tabla error
+ alter table error alter column id_error drop identity if exists;
+ alter table error alter column id_error drop not null;
