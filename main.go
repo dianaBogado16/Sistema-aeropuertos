@@ -239,23 +239,57 @@ func loadDatosPrueba(db *sql.DB) {
 
 func initPruebas(db *sql.DB) {
 
-	//DATOS DE PRUEBA POR LA FALTA DE APERTURA
-	//sin asientos
-	_, err := db.Exec(`insert into vuelo values($1,$2,$3,$4,$5)`, 1, 5050, "2025-11-30", "15:00", 170)
-	if err != nil {
-		log.Fatalf("ERROR al cargar la prueba del vuelo %d : %s", 1, err)
-	}
-	//con asientos 2
-	_, err = db.Exec(`insert into vuelo values($1,$2,$3,$4,$5)`, 2, 5050, "2025-11-30", "15:00", 2)
-	if err != nil {
-		log.Fatalf("ERROR al cargar la prueba del vuelo %d : %s", 2, err)
-	}
-
-	// Reserva
-	rows, err := db.Query(`select id_orden,operacion,id_vuelo,id_cliente from datos_de_prueba where operacion = 'reserva'`)
+	//Apertura de vuelo
+	rows, err := db.Query(`
+		select id_orden, nro_ruta, f_salida_vuelo, nro_asientos_totales
+		from datos_de_prueba
+		where operacion= 'apertura'
+	`)
 	if err != nil {
 		log.Fatalf("%s", err)
 	}
+
+	rows.Close()
+
+	var apertura DatosPrueba
+
+	for rows.Next() {
+		if err := rows.Scan(&apertura.IdOrden, &apertura.NroRuta, &apertura.FSalidaVuelo, &apertura.NroAsientosTotales); err != nil {
+			log.Fatalf("%s", err)
+		}
+
+		//separo fecha y hora del timestamp
+
+		f := apertura.FSalidaVuelo[:10]
+		h := apertura.FSalidaVuelo[11:16]
+
+		var idVuelo int
+
+		err = db.QueryRow(
+			` select apertura_vuelo($1, $2, $3, $4)`,
+			apertura.NroRuta, f, h, apertura.NroAsientosTotales,
+		).Scan(&idVuelo)
+
+		if err != nil {
+			fmt.Printf("Error al ejecutar la apertura para la orden %d: %v\n", apertura.IdOrden, err)
+			continue
+		}
+
+		if idVuelo == -1 {
+			fmt.Printf("Apertura RECHAZADA para la orden %d: %v\n", apertura.IdOrden, err)
+		} else {
+			fmt.Printf("Apertura exitosa. Orden %d -> Vuelo %d \n", apertura.IdOrden, idVuelo)
+		}
+
+	}
+	rows.Close()
+
+	// Reserva
+	rows, err = db.Query(`select id_orden,operacion,id_vuelo,id_cliente from datos_de_prueba where operacion = 'reserva'`)
+	if err != nil {
+		log.Fatalf("%s", err)
+	}
+
 	var reserva DatosPrueba
 	var dato int = 0
 	for rows.Next() {
