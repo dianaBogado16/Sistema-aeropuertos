@@ -125,19 +125,18 @@ begin
 	asientos := asientos -1;
 
 	update vuelo set nro_asientos_disponibles = asientos where id_vuelo = new.id_vuelo;
-
 	cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo, 'reservado');
 	select email into email_c from cliente where id_cliente = new.id_cliente;
 	insert into envio_email(f_generacion,email_cliente,asunto,cuerpo,f_envio,estado)
 	values(localtimestamp(0),email_c,'CheapFlights - reserva de pasaje',cuerpo_email,localtimestamp(0),'reservado');
-
+	
 	return new;
 end;
 $$
 language plpgsql;
 
 
-create or replace function crear_cuerpo_email(p_id_reserva int,p_id_cliente int,p_id_vuelo int, p_operacion char(10))
+create or replace function crear_cuerpo_email(p_id_reserva int, p_id_cliente int, p_id_vuelo int, p_operacion char(10))
 returns text as $$
 declare
 	v_cuerpo text;
@@ -219,6 +218,7 @@ $$ language plpgsql;
 
 
 -- Check-in
+
 create or replace function check_in_asiento(p_id_reserva int, p_id_cliente int, p_nro_asiento int)
 returns boolean as $$
 declare
@@ -256,7 +256,7 @@ begin
 		return false;
 	end if;
 
-	-- 4. El número de asiento debe estar confirmado
+	-- 4. El número de asiento no debe estar confirmado
 	if exists( select 1 from reserva_pasaje
 		where id_vuelo = v_reserva.id_vuelo
 		and nro_asiento = p_nro_asiento
@@ -278,8 +278,10 @@ begin
 end;
 $$ language plpgsql;
 
+
 create or replace function envio_email_checkin()
 returns trigger as $$
+
 declare
 	v_email_cliente text;
 	v_cuerpo_email text;
@@ -289,7 +291,11 @@ begin
 	v_cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo, 'check-in');
 	select email into v_email_cliente from cliente where id_cliente = new.id_cliente;
 	insert into envio_email(f_generacion, email_cliente, asunto, cuerpo, f_envio, estado)
-	values(localtimestamp(0), v_email_cliente, 'CheapFlights - Check-in de Asiento', v_cuerpo_email, localtimestamp(0), 'confirmado');
-return new;
+	values(localtimestamp(0), v_email_cliente, 'CheapFlights - Check-in de Asiento', v_cuerpo_email, localtimestamp(0), 'confirmado')
+	returning id_email into v_id_email;
+	return new;
+
 end;
 $$ language plpgsql;
+
+
