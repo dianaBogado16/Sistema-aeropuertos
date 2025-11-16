@@ -139,7 +139,7 @@ begin
 
 	update vuelo set nro_asientos_disponibles = asientos where id_vuelo = new.id_vuelo;
 
-	cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo);
+	cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo, 'reservado');
 	select email into email_c from cliente where id_cliente = new.id_cliente;
 	insert into envio_email(f_generacion,email_cliente,asunto,cuerpo,f_envio,estado)
 	values(localtimestamp(0),email_c,'CheapFlights - reserva de pasaje',cuerpo_email,localtimestamp(0),'reservado');
@@ -158,6 +158,7 @@ declare
 	v_aeropuerto_destino aeropuerto%rowtype;
 	v_fecha_salida date;
 	v_hora_salida time;
+	v_nro_asiento int;
 
 begin
 	select * into v_aeropuerto_origen from aeropuerto
@@ -175,26 +176,56 @@ begin
 		where nro_ruta = (
 			select nro_ruta from vuelo v
 			where v.id_vuelo = p_id_vuelo
-	)
+		)
 	);
+	
+	select nro_asiento into v_nro_asiento from reserva_pasaje where id_reserva = p_id_reserva;
+	
+	if p_operacion = 'reserva' then
 
-	v_cuerpo := 'Estimado cliente,' || chr(10) ||
-		'Su reserva ha sido realizada con exito.' || chr(10) ||
-		'ID de reserva: ' || p_id_reserva || chr(10) ||
-		'ID de cliente: ' || p_id_cliente || chr(10) ||
-		'ID de vuelo: ' || p_id_vuelo || chr(10) ||
-		'Aeropuerto de origen: ' || v_aeropuerto_origen.nombre || chr(10) ||
-		'ID Aeropuerto de origen: ' || v_aeropuerto_origen.id_aeropuerto || chr(10) ||
-		'Localidad Aeropuerto de origen: ' || v_aeropuerto_origen.localidad || chr(10) ||
-		'Provincia Aeropuerto de origen: ' || v_aeropuerto_origen.provincia || chr(10) ||
-		'Aeropuerto de destino: ' || v_aeropuerto_destino.nombre || chr(10) ||
-		'ID Aeropuerto de destino: ' || v_aeropuerto_destino.id_aeropuerto || chr(10) ||
-		'Localidad Aeropuerto de destino: ' || v_aeropuerto_destino.localidad || chr(10) ||
-		'Provincia Aeropuerto de destino: ' || v_aeropuerto_destino.provincia || chr(10) ||
-		'Fecha de salida: ' || v_fecha_salida || chr(10) ||
-		'Hora de salida: ' || v_hora_salida || chr(10) ||
+		v_cuerpo := 'Estimado cliente,' || chr(10) ||
+			'Su reserva ha sido realizada con éxito.' || chr(10) ||
+			'ID de reserva: ' || p_id_reserva || chr(10) ||
+			'ID de cliente: ' || p_id_cliente || chr(10) ||
+			'ID de vuelo: ' || p_id_vuelo || chr(10) ||
+			'Aeropuerto de origen: ' || v_aeropuerto_origen.nombre || chr(10) ||
+			'ID Aeropuerto de origen: ' || v_aeropuerto_origen.id_aeropuerto || chr(10) ||
+			'Localidad Aeropuerto de origen: ' || v_aeropuerto_origen.localidad || chr(10) ||
+			'Provincia Aeropuerto de origen: ' || v_aeropuerto_origen.provincia || chr(10) ||
+			'Aeropuerto de destino: ' || v_aeropuerto_destino.nombre || chr(10) ||
+			'ID Aeropuerto de destino: ' || v_aeropuerto_destino.id_aeropuerto || chr(10) ||
+			'Localidad Aeropuerto de destino: ' || v_aeropuerto_destino.localidad || chr(10) ||
+			'Provincia Aeropuerto de destino: ' || v_aeropuerto_destino.provincia || chr(10) ||
+			'Fecha de salida: ' || v_fecha_salida || chr(10) ||
+			'Hora de salida: ' || v_hora_salida || chr(10) ||
 
-		'Gracias por elegir CheapFlights.';
+			'Gracias por elegir CheapFlights.';
+			
+	end if;
+
+	if p_operacion = 'check-in' then
+
+		v_cuerpo := 'Estimado cliente,' || chr(10) ||
+			'Su check-in ha sido realizado con éxito.' || chr(10) ||
+			'ID de reserva: ' || p_id_reserva || chr(10) ||
+			'ID de cliente: ' || p_id_cliente || chr(10) ||
+			'ID de vuelo: ' || p_id_vuelo || chr(10) ||
+			'Aeropuerto de origen: ' || v_aeropuerto_origen.nombre || chr(10) ||
+			'ID Aeropuerto de origen: ' || v_aeropuerto_origen.id_aeropuerto || chr(10) ||
+			'Localidad Aeropuerto de origen: ' || v_aeropuerto_origen.localidad || chr(10) ||
+			'Provincia Aeropuerto de origen: ' || v_aeropuerto_origen.provincia || chr(10) ||
+			'Aeropuerto de destino: ' || v_aeropuerto_destino.nombre || chr(10) ||
+			'ID Aeropuerto de destino: ' || v_aeropuerto_destino.id_aeropuerto || chr(10) ||
+			'Localidad Aeropuerto de destino: ' || v_aeropuerto_destino.localidad || chr(10) ||
+			'Provincia Aeropuerto de destino: ' || v_aeropuerto_destino.provincia || chr(10) ||
+			'Fecha de salida: ' || v_fecha_salida || chr(10) ||
+			'Hora de salida: ' || v_hora_salida || chr(10) ||
+			'Número de asiento: ' || v_nro_asiento || chr(10) ||
+
+			'Gracias por elegir CheapFlights.';
+			
+	end if;
+
 	return v_cuerpo;
 
 end;
@@ -258,5 +289,20 @@ begin
 		nro_asiento = p_nro_asiento
 	where id_reserva = p_id_reserva;
     return true;
+end;
+$$ language plpgsql;
+
+create or replace function envio_email_checkin()
+returns trigger as $$
+
+declare 
+	v_email_cliente text;
+	v_cuerpo_email text;
+	
+begin
+	cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo, 'check-in');
+	select email into v_email_cliente from cliente where id_cliente = new.id_cliente;
+	insert into envio_email(f_generacion, email_cliente, asunto, cuerpo, f_envio, estado)
+	values(localtimestamp(0), email_c, 'CheapFlights - Check-in de Asiento', cuerpo_email, localtimestamp(0), 'confirmado');
 end;
 $$ language plpgsql;
