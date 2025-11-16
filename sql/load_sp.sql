@@ -280,15 +280,16 @@ $$ language plpgsql;
 
 create or replace function envio_email_checkin()
 returns trigger as $$
-
 declare
 	v_email_cliente text;
 	v_cuerpo_email text;
+	v_id_email int;
 
 begin
 	v_cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo, 'check-in');
 	select email into v_email_cliente from cliente where id_cliente = new.id_cliente;
 	insert into envio_email(f_generacion, email_cliente, asunto, cuerpo, f_envio, estado)
-	values(localtimestamp(0), email_c, 'CheapFlights - Check-in de Asiento', v_cuerpo_email, localtimestamp(0), 'confirmado');
+	values(localtimestamp(0), v_email_cliente, 'CheapFlights - Check-in de Asiento', v_cuerpo_email, localtimestamp(0), 'confirmado');
+return new;
 end;
 $$ language plpgsql;

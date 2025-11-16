@@ -314,7 +314,7 @@ func procesarOrdenCheckIn(db *sql.DB, datos Fila) {
 		fmt.Printf("Error al cargar el check-in para la orden %d: %v\n", datos.idOrden, err)
 	}
 	if exito {
-		fmt.Printf("Check-in para la orden %d -> %v se realizo con exito.\n", datos.idOrden, datos.idReserva)
+		fmt.Printf("Check-in para la orden %d -> %d se realizo con exito.\n", datos.idOrden, datos.idReserva.Int64)
 	}
 }
 
