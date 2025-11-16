@@ -89,7 +89,7 @@ begin
 end;
 $$ language plpgsql;
 
-Este trigger hace dos cosas. Mezcla la lógica de negocios de los pasajes con el email.
+-- Este trigger hace dos cosas. Mezcla la lógica de negocios de los pasajes con el email.
 -- Reserva
 create or replace function ingreso_reservas_trigger()
 returns trigger as
@@ -102,7 +102,7 @@ declare
 
 begin
 
-	Estas excepciones no son necesarias. La base de datos se encarga de llamar a este trigger cada vez que pasa algo en la reserva, la base de datos pasa los datos de la fila nueva, no se "equivoca"
+	-- Estas excepciones no son necesarias. La base de datos se encarga de llamar a este trigger cada vez que pasa algo en la reserva, la base de datos pasa los datos de la fila nueva, no se "equivoca"
 	if not exists (select 1 from vuelo where id_vuelo=new.id_vuelo) then
 		---insert into error(operacion, id_vuelo, id_cliente, id_reserva, f_error, motivo)
 		--values(op, new.id_vuelo, new.id_cliente, new.id_reserva, localtimestamp(0), 'el vuelo no existe')
@@ -286,9 +286,9 @@ declare
 	v_cuerpo_email text;
 
 begin
-	cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo, 'check-in');
+	v_cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo, 'check-in');
 	select email into v_email_cliente from cliente where id_cliente = new.id_cliente;
 	insert into envio_email(f_generacion, email_cliente, asunto, cuerpo, f_envio, estado)
-	values(localtimestamp(0), email_c, 'CheapFlights - Check-in de Asiento', cuerpo_email, localtimestamp(0), 'confirmado');
+	values(localtimestamp(0), email_c, 'CheapFlights - Check-in de Asiento', v_cuerpo_email, localtimestamp(0), 'confirmado');
 end;
 $$ language plpgsql;

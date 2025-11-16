@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 	"time"
 
 	_ "github.com/lib/pq"
@@ -125,6 +126,18 @@ type DatosPrueba struct {
 	NroAsiento         int    `json:"nro_asiento"`
 }
 
+type Fila struct {
+	idOrden            int
+	operacion          string
+	nroRuta            sql.NullInt64
+	fSalidaVuelo       sql.NullString
+	nroAsientosTotales sql.NullInt64
+	idVuelo            sql.NullInt64
+	idCliente          sql.NullInt64
+	idReserva          sql.NullInt64
+	nroAsiento         sql.NullInt64
+}
+
 func loadData(db *sql.DB) {
 	loadClientes(db)
 	loadAeropuertos(db)
@@ -238,98 +251,71 @@ func loadDatosPrueba(db *sql.DB) {
 }
 
 func initPruebas(db *sql.DB) {
-
-	//Apertura de vuelo
-	rows, err := db.Query(`
-		select id_orden, nro_ruta, f_salida_vuelo, nro_asientos_totales
-		from datos_de_prueba
-		where operacion = 'apertura'
-	`)
+	rows, err := db.Query(`select id_orden, operacion, nro_ruta, f_salida_vuelo, nro_asientos_totales, id_vuelo, id_cliente, id_reserva, nro_asiento from datos_de_prueba order by id_orden`)
 	if err != nil {
 		log.Fatalf("%s", err)
 	}
+	defer rows.Close()
+	var filas = 0
 
-	var apertura DatosPrueba
-
-	por que mas de un for? usen un solo for y agreguen ifs!
 	for rows.Next() {
-		if err := rows.Scan(&apertura.IdOrden, &apertura.NroRuta, &apertura.FSalidaVuelo, &apertura.NroAsientosTotales); err != nil {
-			log.Fatalf("%s", err)
+		filas++
+		var datos Fila
+		if err := rows.Scan(&datos.idOrden, &datos.operacion, &datos.nroRuta, &datos.fSalidaVuelo, &datos.nroAsientosTotales, &datos.idVuelo, &datos.idCliente, &datos.idReserva, &datos.nroAsiento); err != nil {
+			log.Fatalf("Error al escanear los datos de prueba: %s", err)
 		}
 
-		//separo fecha y hora del timestamp
+		operacion := strings.TrimSpace(datos.operacion)
 
-		f := apertura.FSalidaVuelo[:10]
-		h := apertura.FSalidaVuelo[11:16]
-
-		var idVuelo int
-
-		err = db.QueryRow(
-			` select apertura_vuelo($1, $2, $3, $4)`,
-			apertura.NroRuta, f, h, apertura.NroAsientosTotales,
-		).Scan(&idVuelo)
-
-		if err != nil {
-			fmt.Printf("Error al ejecutar la apertura para la orden %d: %v\n", apertura.IdOrden, err)
-			continue
+		switch operacion {
+		case "apertura":
+			procesarOrdenApertura(db, datos)
+		case "reserva":
+			procesarOrdenReserva(db, datos)
+		case "check-in":
+			procesarOrdenCheckIn(db, datos)
 		}
-
-		if idVuelo == -1 {
-			fmt.Printf("Apertura RECHAZADA para la orden %d: %v\n", apertura.IdOrden, err)
-		} else {
-			fmt.Printf("Apertura exitosa. Orden %d -> Vuelo %d \n", apertura.IdOrden, idVuelo)
-		}
-
 	}
-	rows.Close()
+}
 
-	// Reserva
-	rows, err = db.Query(`select id_orden,operacion,id_vuelo,id_cliente from datos_de_prueba where operacion = 'reserva'`)
+func procesarOrdenApertura(db *sql.DB, datos Fila) {
+	f := datos.fSalidaVuelo.String[:10]
+	h := datos.fSalidaVuelo.String[11:16]
+
+	var idVuelo int
+
+	err := db.QueryRow(`select apertura_vuelo($1, $2, $3, $4)`, datos.nroRuta, f, h, datos.nroAsientosTotales).Scan(&idVuelo)
 	if err != nil {
-		log.Fatalf("%s", err)
+		fmt.Printf("Error al ejecutar la apertura para la orden %d: %v\n", datos.idOrden, err)
 	}
 
-	var reserva DatosPrueba
-
-	for rows.Next() {
-
-		if err := rows.Scan(&reserva.IdOrden, &reserva.Operacion, &reserva.IdVuelo, &reserva.IdCliente); err != nil {
-			log.Fatalf("%s", err)
-		}
-		var r int
-		err = db.QueryRow(`insert into reserva_pasaje(id_vuelo,id_cliente,f_reserva,nro_asiento,f_check_in,estado) values($1,$2,$3,$4,$5,$6) returning id_reserva`, reserva.IdVuelo, reserva.IdCliente, time.Now().Format("2006/01/02 15:04"), nil, nil, nil).Scan(&r)
-
-		if err != nil {
-			fmt.Println("-1 , no se ha cargado la orden con el ID_orden:", reserva.IdOrden, err)
-		} else {
-			fmt.Println("Reserva creada existosamente, numero de reserva: ", r)
-		}
-
+	if idVuelo == -1 {
+		fmt.Printf("Apertura RECHAZADA para la orden %d: %v\n", datos.idOrden, err)
+	} else {
+		fmt.Printf("Apertura exitosa. Orden %d -> Vuelo %d \n", datos.idOrden, idVuelo)
 	}
-	rows.Close()
+}
 
-	// Check-In
-	rows, err = db.Query(`select id_orden, operacion, id_cliente, id_reserva, nro_asiento from datos_de_prueba where operacion = 'check-in'`)
+func procesarOrdenReserva(db *sql.DB, datos Fila) {
+	var r int
+	err := db.QueryRow(`insert into reserva_pasaje(id_vuelo,id_cliente,f_reserva,nro_asiento,f_check_in,estado) values($1,$2,$3,$4,$5,$6) returning id_reserva`, datos.idVuelo, datos.idCliente, time.Now().Format("2006/01/02 15:04"), nil, nil, nil).Scan(&r)
+
 	if err != nil {
-		log.Fatal(err)
+		fmt.Println("-1 , no se ha cargado la orden con el ID_orden:", datos.idOrden, err)
+	} else {
+		fmt.Println("Reserva creada existosamente, numero de reserva: ", r)
 	}
+}
 
-	var checkIn DatosPrueba
-
-	for rows.Next() {
-		if err = rows.Scan(&checkIn.IdOrden, &checkIn.Operacion, &checkIn.IdCliente, &checkIn.IdReserva, &checkIn.NroAsiento); err != nil {
-			log.Fatal(err)
-		}
-		var exito bool
-		err := db.QueryRow(`select check_in_asiento($1, $2, $3)`, checkIn.IdReserva, checkIn.IdCliente, checkIn.NroAsiento).Scan(&exito)
-		if err != nil {
-			fmt.Printf("Error al cargar el check-in para la orden %d: %v\n", checkIn.IdOrden, err)
-		}
-		if exito {
-			fmt.Printf("Check-in para la orden %d (Reserva: %d) se realizo con exito.\n", checkIn.IdOrden, checkIn.IdReserva)
-		}
+func procesarOrdenCheckIn(db *sql.DB, datos Fila) {
+	var exito bool
+	err := db.QueryRow(`select check_in_asiento($1, $2, $3)`, datos.idReserva, datos.idCliente, datos.nroAsiento).Scan(&exito)
+	if err != nil {
+		fmt.Printf("Error al cargar el check-in para la orden %d: %v\n", datos.idOrden, err)
 	}
-	rows.Close()
+	if exito {
+		fmt.Printf("Check-in para la orden %d -> %v se realizo con exito.\n", datos.idOrden, datos.idReserva)
+	}
 }
 
 func main() {
@@ -358,11 +344,10 @@ func main() {
 			fmt.Println("Base de datos " + dbname + " creada.")
 		}
 
-		db, err := sql.Open("postgres", "user=postgres dbname="+dbname+" sslmode=disable")
+		db, err := sql.Open("postgres", "user=postgres host=localhost dbname="+dbname+" sslmode=disable")
 		if err != nil {
 			log.Fatal(err)
 		}
-		defer db.Close()
 
 		switch opcion {
 		case 2:
@@ -382,11 +367,12 @@ func main() {
 			fmt.Println("Stored procedures y triggers cargados.")
 		case 7:
 			initPruebas(db)
-
+			fmt.Println("Pruebas iniciadas.")
 		case 0:
 			fmt.Println("Saliendo...")
 			running = false
 		}
+		db.Close()
 		opcion = 0
 	}
 }
