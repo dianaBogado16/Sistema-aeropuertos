@@ -19,6 +19,7 @@ begin
 		where nro_ruta = p_nro_ruta
 	) then
 
+		No manejen los ids así, porque se pueden repetir si las transacciones no se manejan bien. Fíjense como trabajar con ids autoincrementales.
 		select coalesce(max(id_error),0)+1
 		into v_id_error
 		from error;
@@ -104,6 +105,7 @@ begin
 end;
 $$ language plpgsql;
 
+Este trigger hace dos cosas. Mezcla la lógica de negocios de los pasajes con el email.
 -- Reserva
 create or replace function ingreso_reservas_trigger()
 returns trigger as
@@ -116,6 +118,7 @@ declare
 
 begin
 
+	Estas excepciones no son necesarias. La base de datos se encarga de llamar a este trigger cada vez que pasa algo en la reserva, la base de datos pasa los datos de la fila nueva, no se "equivoca"
 	if not exists (select 1 from vuelo where id_vuelo=new.id_vuelo) then
 		---insert into error(operacion, id_vuelo, id_cliente, id_reserva, f_error, motivo)
 		--values(op, new.id_vuelo, new.id_cliente, new.id_reserva, localtimestamp(0), 'el vuelo no existe')
