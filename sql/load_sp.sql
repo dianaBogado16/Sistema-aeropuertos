@@ -18,12 +18,6 @@ begin
 		select 1 from ruta
 		where nro_ruta = p_nro_ruta
 	) then
-
-		No manejen los ids así, porque se pueden repetir si las transacciones no se manejan bien. Fíjense como trabajar con ids autoincrementales.
-		select coalesce(max(id_error),0)+1
-		into v_id_error
-		from error;
-
 		insert into error(
 			operacion, nro_ruta, f_salida_vuelo,
 			nro_asientos_totales, id_vuelo, id_cliente, id_reserva,
@@ -42,11 +36,6 @@ begin
 
 	-- fecha y hora de inicio deben ser posteriores a la hora actual
 	if(p_fecha::timestamp + p_hora) <= v_now then
-
-		select coalesce(max(id_error),0) +1
-		into v_id_error
-		from error;
-
 		insert into error(
 			operacion, nro_ruta, f_salida_vuelo,
 			nro_asientos_totales, id_vuelo, id_cliente,
@@ -65,11 +54,6 @@ begin
 
 	-- cant. total de asientos debe ser mayor a 0
 	if p_asientos <=0 then
-
-		select coalesce(max(id_error),0) +1
-		into v_id_error
-		from error;
-
 		insert into error(
 			operacion, nro_ruta, f_salida_vuelo,
 			nro_asientos_totales, id_vuelo, id_cliente,
@@ -153,7 +137,7 @@ $$
 language plpgsql;
 
 
-create or replace function crear_cuerpo_email(p_id_reserva int,p_id_cliente int,p_id_vuelo int)
+create or replace function crear_cuerpo_email(p_id_reserva int,p_id_cliente int,p_id_vuelo int, p_operacion char(10))
 returns text as $$
 declare
 	v_cuerpo text;
@@ -181,9 +165,9 @@ begin
 			where v.id_vuelo = p_id_vuelo
 		)
 	);
-	
+
 	select nro_asiento into v_nro_asiento from reserva_pasaje where id_reserva = p_id_reserva;
-	
+
 	if p_operacion = 'reserva' then
 
 		v_cuerpo := 'Estimado cliente,' || chr(10) ||
@@ -203,7 +187,7 @@ begin
 			'Hora de salida: ' || v_hora_salida || chr(10) ||
 
 			'Gracias por elegir CheapFlights.';
-			
+
 	end if;
 
 	if p_operacion = 'check-in' then
@@ -226,11 +210,10 @@ begin
 			'Número de asiento: ' || v_nro_asiento || chr(10) ||
 
 			'Gracias por elegir CheapFlights.';
-			
+
 	end if;
 
 	return v_cuerpo;
-
 end;
 $$ language plpgsql;
 
@@ -298,10 +281,10 @@ $$ language plpgsql;
 create or replace function envio_email_checkin()
 returns trigger as $$
 
-declare 
+declare
 	v_email_cliente text;
 	v_cuerpo_email text;
-	
+
 begin
 	cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo, 'check-in');
 	select email into v_email_cliente from cliente where id_cliente = new.id_cliente;
