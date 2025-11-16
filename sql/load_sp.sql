@@ -105,6 +105,7 @@ begin
 end;
 $$ language plpgsql;
 
+Este trigger hace dos cosas. Mezcla la lógica de negocios de los pasajes con el email.
 -- Reserva
 create or replace function ingreso_reservas_trigger()
 returns trigger as
