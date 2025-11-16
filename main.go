@@ -251,6 +251,7 @@ func initPruebas(db *sql.DB) {
 
 	var apertura DatosPrueba
 
+	por que mas de un for? usen un solo for y agreguen ifs!
 	for rows.Next() {
 		if err := rows.Scan(&apertura.IdOrden, &apertura.NroRuta, &apertura.FSalidaVuelo, &apertura.NroAsientosTotales); err != nil {
 			log.Fatalf("%s", err)
