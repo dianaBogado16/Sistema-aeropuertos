@@ -19,7 +19,7 @@ func createDatabase() {
 	}
 	defer db.Close()
 
-	var dbname = "aguirre_bogado_galarza_martinez_db1"
+	dbname := "aguirre_bogado_galarza_martinez_db1"
 
 	db.Exec(`drop database if exists ` + dbname)
 
@@ -27,7 +27,6 @@ func createDatabase() {
 	if err != nil {
 		log.Fatal(err)
 	}
-
 }
 
 func createTables(db *sql.DB) {
@@ -64,10 +63,8 @@ func removeKeys(db *sql.DB) {
 }
 
 func loadTriggerAndSP(db *sql.DB) {
-
-	var archivoSP = "sql/load_sp.sql"
+	archivoSP := "sql/load_sp.sql"
 	sp, err := os.ReadFile(archivoSP)
-
 	if err != nil {
 		log.Fatalf("ERROR no se pudo ingresar a los SP : %s", err)
 	}
@@ -77,7 +74,7 @@ func loadTriggerAndSP(db *sql.DB) {
 		log.Fatal(err)
 	}
 
-	var archivoT = "sql/load_triggers.sql"
+	archivoT := "sql/load_triggers.sql"
 
 	trigger, err := os.ReadFile(archivoT)
 	if err != nil {
@@ -87,7 +84,6 @@ func loadTriggerAndSP(db *sql.DB) {
 	if _, err := db.Exec(string(trigger)); err != nil {
 		log.Fatalf("ERROR no se pudieron cargarlo los Triggers a la base de datos : %s", err)
 	}
-
 }
 
 type Cliente struct {
@@ -146,15 +142,14 @@ func loadData(db *sql.DB) {
 }
 
 func loadClientes(db *sql.DB) {
-	var archivoC = "data/clientes.json"
+	archivoC := "data/clientes.json"
 
-	var data, err = os.ReadFile(archivoC)
+	data, err := os.ReadFile(archivoC)
 	if err != nil {
 		log.Fatalf("No se encontro el archivo %s : %v", archivoC, err)
 	}
 	var clientes []Cliente
 	err = json.Unmarshal(data, &clientes)
-
 	if err != nil {
 		log.Fatalf("JSON nomarshalling failed: %s", err)
 	}
@@ -170,15 +165,14 @@ func loadClientes(db *sql.DB) {
 }
 
 func loadRuta(db *sql.DB) {
-	var archivoR = "data/rutas.json"
+	archivoR := "data/rutas.json"
 
-	var data, err = os.ReadFile(archivoR)
+	data, err := os.ReadFile(archivoR)
 	if err != nil {
 		log.Fatalf("No se encontro el archivo %s : %v", archivoR, err)
 	}
 	var rutas []Ruta
 	err = json.Unmarshal(data, &rutas)
-
 	if err != nil {
 		log.Fatalf("JSON nomarshalling failed: %s", err)
 	}
@@ -193,15 +187,14 @@ func loadRuta(db *sql.DB) {
 }
 
 func loadAeropuertos(db *sql.DB) {
-	var archivoA = "data/aeropuertos.json"
+	archivoA := "data/aeropuertos.json"
 
-	var data, err = os.ReadFile(archivoA)
+	data, err := os.ReadFile(archivoA)
 	if err != nil {
 		log.Fatalf("No se encontro el archivo %s : %v", archivoA, err)
 	}
 	var aeropuertos []Aeropuerto
 	err = json.Unmarshal(data, &aeropuertos)
-
 	if err != nil {
 		log.Fatalf("JSON nomarshalling failed: %s", err)
 	}
@@ -216,15 +209,14 @@ func loadAeropuertos(db *sql.DB) {
 }
 
 func loadDatosPrueba(db *sql.DB) {
-	var archivoD = "data/datos_de_prueba.json"
+	archivoD := "data/datos_de_prueba.json"
 
-	var data, err = os.ReadFile(archivoD)
+	data, err := os.ReadFile(archivoD)
 	if err != nil {
 		log.Fatalf("No se encontro el archivo %s : %v", archivoD, err)
 	}
 	var pruebas []DatosPrueba
 	err = json.Unmarshal(data, &pruebas)
-
 	if err != nil {
 		log.Fatalf("JSON nomarshalling failed: %s", err)
 	}
@@ -256,7 +248,7 @@ func initPruebas(db *sql.DB) {
 		log.Fatalf("%s", err)
 	}
 	defer rows.Close()
-	var filas = 0
+	filas := 0
 
 	for rows.Next() {
 		filas++
@@ -319,10 +311,9 @@ func procesarOrdenCheckIn(db *sql.DB, datos Fila) {
 }
 
 func main() {
-
 	var opcion int
-	var running = true
-	var dbname = "aguirre_bogado_galarza_martinez_db1"
+	running := true
+	dbname := "aguirre_bogado_galarza_martinez_db1"
 
 	fmt.Println("\033[36m##\033[0m \033[33mMenú\033[0m \033[36m##\033[0m")
 	fmt.Println("Elegí una opción: ")

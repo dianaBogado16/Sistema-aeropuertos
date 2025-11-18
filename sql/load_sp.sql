@@ -299,3 +299,29 @@ end;
 $$ language plpgsql;
 
 
+-- Anulación de reserva.
+create or replace function anulacion_reserva(p_id_reserva int, p_id_cliente int)
+returns boolean as $$
+declare
+  v_operacion char(10) default 'anulacion';
+  v_id_error int;
+  v_reserva reserva_pasaje%rowtype;
+  v_asientos_totales int;
+
+begin
+  return true;
+end;
+$$ language plpgsql;
+
+create or replace function envio_email_anulacion()
+returns trigger as $$
+declare
+  v_email_cliente text;
+  v_cuerpo_email text;
+  v_id_email int;
+
+begin
+
+  return new;
+end;
+$$ language plpgsql;

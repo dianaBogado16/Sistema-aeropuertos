@@ -80,5 +80,4 @@ create table datos_de_prueba(
     id_cliente                  int,
     id_reserva                  int,
     nro_asiento                 int
-
 );
