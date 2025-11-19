@@ -13,10 +13,6 @@ alter table ruta add constraint ruta_destino_fk foreign key (id_aeropuerto_desti
 alter table vuelo add constraint vuelo_ruta_fk foreign key (nro_ruta) references ruta(nro_ruta);
 alter table reserva_pasaje add constraint reserva_vuelo_fk foreign key (id_vuelo) references vuelo(id_vuelo);
 alter table reserva_pasaje add constraint reserva_cliente_fk foreign key (id_cliente) references cliente(id_cliente);
-alter table error add constraint error_ruta_fk foreign key (nro_ruta) references ruta(nro_ruta);
-alter table error add constraint error_vuelo_fk foreign key (id_vuelo) references vuelo(id_vuelo);
-alter table error add constraint error_cliente_fk foreign key (id_cliente) references cliente(id_cliente);
-alter table error add constraint error_reserva_fk foreign key (id_reserva) references reserva_pasaje(id_reserva);
 
 -- Identidad en la tabla error & vuelo para generar ids secuenciales.
 alter table error alter column id_error set not null;

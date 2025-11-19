@@ -248,10 +248,8 @@ func initPruebas(db *sql.DB) {
 		log.Fatalf("%s", err)
 	}
 	defer rows.Close()
-	filas := 0
 
 	for rows.Next() {
-		filas++
 		var datos Fila
 		if err := rows.Scan(&datos.idOrden, &datos.operacion, &datos.nroRuta, &datos.fSalidaVuelo, &datos.nroAsientosTotales, &datos.idVuelo, &datos.idCliente, &datos.idReserva, &datos.nroAsiento); err != nil {
 			log.Fatalf("Error al escanear los datos de prueba: %s", err)
@@ -266,6 +264,8 @@ func initPruebas(db *sql.DB) {
 			procesarOrdenReserva(db, datos)
 		case "check-in":
 			procesarOrdenCheckIn(db, datos)
+		case "anulacion":
+			procesarOrdenAnulacion(db, datos)
 		}
 	}
 }
@@ -288,6 +288,7 @@ func procesarOrdenApertura(db *sql.DB, datos Fila) {
 	}
 }
 
+// Revisar como genera el ID de reserva ya que la última reserva exita se genera con un id = 6 y tendría que ser 4, es decir, aumentar id únicamente cuando se inserta en tabla.
 func procesarOrdenReserva(db *sql.DB, datos Fila) {
 	var r int
 	err := db.QueryRow(`insert into reserva_pasaje(id_vuelo,id_cliente,f_reserva,nro_asiento,f_check_in,estado) values($1,$2,$3,$4,$5,$6) returning id_reserva`, datos.idVuelo, datos.idCliente, time.Now().Format("2006/01/02 15:04"), nil, nil, nil).Scan(&r)
@@ -307,6 +308,17 @@ func procesarOrdenCheckIn(db *sql.DB, datos Fila) {
 	}
 	if exito {
 		fmt.Printf("Check-in para la orden %d -> %d se realizo con exito.\n", datos.idOrden, datos.idReserva.Int64)
+	}
+}
+
+func procesarOrdenAnulacion(db *sql.DB, datos Fila) {
+	var exito bool
+	err := db.QueryRow(`select anulacion_reserva($1, $2)`, datos.idReserva, datos.idCliente).Scan(&exito)
+	if err != nil {
+		fmt.Printf("Error al cargar la anulación para la orden %d: %v\n", datos.idOrden, err)
+	}
+	if exito {
+		fmt.Printf("[ORDEN %d] Anulación de reserva %d se realizo con exito.\n", datos.idOrden, datos.idReserva.Int64)
 	}
 }
 
