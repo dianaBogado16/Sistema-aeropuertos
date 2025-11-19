@@ -10,6 +10,7 @@ import (
 	"time"
 
 	_ "github.com/lib/pq"
+	bolt "go.etcd.io/bbolt"
 )
 
 func createDatabase() {
@@ -322,6 +323,17 @@ func procesarOrdenAnulacion(db *sql.DB, datos Fila) {
 	}
 }
 
+// Falta funciones para cargar datos de 'cliente', 'vuelo', 'reserva' en la db de bolt
+func loadBolt(dbname string) {
+	archivo := dbname + ".db"
+
+	db, err := bolt.Open(archivo, 0o600, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+}
+
 func main() {
 	var opcion int
 	running := true
@@ -370,7 +382,8 @@ func main() {
 			fmt.Println("Stored procedures y triggers cargados.")
 		case 7:
 			initPruebas(db)
-			fmt.Println("Pruebas iniciadas.")
+		case 8:
+			loadBolt(dbname)
 		case 0:
 			fmt.Println("Saliendo...")
 			running = false
