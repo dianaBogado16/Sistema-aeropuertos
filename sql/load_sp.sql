@@ -211,6 +211,28 @@ begin
 			'Gracias por elegir CheapFlights.';
 
 	end if;
+	
+	if p_operacion = 'anulacion' then
+
+		v_cuerpo := 'Estimado cliente,' || chr(10) ||
+			'Su anulación ha sido realizada con éxito.' || chr(10) ||
+			'ID de reserva: ' || p_id_reserva || chr(10) ||
+			'ID de cliente: ' || p_id_cliente || chr(10) ||
+			'ID de vuelo: ' || p_id_vuelo || chr(10) ||
+			'Aeropuerto de origen: ' || v_aeropuerto_origen.nombre || chr(10) ||
+			'ID Aeropuerto de origen: ' || v_aeropuerto_origen.id_aeropuerto || chr(10) ||
+			'Localidad Aeropuerto de origen: ' || v_aeropuerto_origen.localidad || chr(10) ||
+			'Provincia Aeropuerto de origen: ' || v_aeropuerto_origen.provincia || chr(10) ||
+			'Aeropuerto de destino: ' || v_aeropuerto_destino.nombre || chr(10) ||
+			'ID Aeropuerto de destino: ' || v_aeropuerto_destino.id_aeropuerto || chr(10) ||
+			'Localidad Aeropuerto de destino: ' || v_aeropuerto_destino.localidad || chr(10) ||
+			'Provincia Aeropuerto de destino: ' || v_aeropuerto_destino.provincia || chr(10) ||
+			'Fecha de salida: ' || v_fecha_salida || chr(10) ||
+			'Hora de salida: ' || v_hora_salida || chr(10) ||
+
+			'Gracias por elegir CheapFlights.';
+
+	end if;
 
 	return v_cuerpo;
 end;
@@ -274,11 +296,12 @@ begin
 		f_check_in = localtimestamp(0),
 		nro_asiento = p_nro_asiento
 	where id_reserva = p_id_reserva;
-    return true;
+	
+	return true;
 end;
 $$ language plpgsql;
 
-
+-- Envio email confirmación de check-in
 create or replace function envio_email_checkin()
 returns trigger as $$
 
@@ -299,20 +322,59 @@ end;
 $$ language plpgsql;
 
 
+
+
 -- Anulación de reserva.
 create or replace function anulacion_reserva(p_id_reserva int, p_id_cliente int)
 returns boolean as $$
 declare
-  v_operacion char(10) default 'anulacion';
+  v_operacion char(10) default 'anulado';
   v_id_error int;
   v_reserva reserva_pasaje%rowtype;
   v_asientos_totales int;
 
 begin
-  return true;
+	-- El id de reserva debe coincidir con el pasado por parámetro.
+    select * into v_reserva from reserva_pasaje
+    where id_reserva = p_id_reserva and id_cliente = p_id_cliente;
+
+    -- 1. El id de reserva debe estar asociado a un cliente
+    if not found then
+        insert into error(operacion, id_reserva, id_cliente, f_error, motivo)
+        values(v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'ID de reserva no valido.')
+        returning id_error into v_id_error;
+        return false;
+    end if;
+
+    -- 2. El estado del registro correspondiente debe ser "reservado".
+    if v_reserva.estado <> 'reservado' then
+        insert into error(operacion, id_reserva, id_cliente, f_error, motivo)
+		values(v_operacion, p_id_reserva, p_id_cliente, localtimestamp(0), 'No es posible anular una reserva ya confirmada.' )
+		returning id_error into v_id_error;
+		return false;
+	end if;
+
+	-- Actualización del registro.
+	update reserva_pasaje
+	set
+	    estado = 'anulado',
+		f_anulacion = localtimestamp(0)
+	where id_reserva = p_id_reserva;
+	
+	-- Incremento la cantidad de asientos totales.
+	select nro_asientos_totales into v_asientos_totales from vuelo where id_vuelo = v_reserva.id_vuelo;
+	
+	update vuelo
+	set
+		nro_asientos_totales = (v_asientos_totales)+1
+	where id_vuelo = v_reserva.id_vuelo;
+	
+	return true;
 end;
 $$ language plpgsql;
 
+
+-- Envio de email de anulación de reserva
 create or replace function envio_email_anulacion()
 returns trigger as $$
 declare
@@ -321,7 +383,13 @@ declare
   v_id_email int;
 
 begin
-
+	v_cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo, 'anulado');
+	select email into v_email_cliente from cliente where id_cliente = new.id_cliente;
+	insert to envio_email(f_generación, email_cliente, asunto, cuerpo, f_envio, estado)
+	values(localtimestamp(0), v_email_cliente, 'CheapFlights - Anulación de Reserva', v_cuerpo_email, localtimestamp(0), 'anulado')
+	returning id_email into v_id_email;
+	return new;
+	
   return new;
 end;
 $$ language plpgsql;
