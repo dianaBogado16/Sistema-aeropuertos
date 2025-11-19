@@ -71,18 +71,17 @@ begin
 	end if;
 
 	-- si todo sale bien, inserto el vuelo
-	select coalesce(max(id_vuelo), 0) +1
-	into v_id_vuelo
-	from vuelo;
 
 	insert into vuelo(
-		id_vuelo, nro_ruta, fecha_salida, hora_salida,
+		nro_ruta, fecha_salida, hora_salida,
 		nro_asientos_totales, nro_asientos_disponibles
 	)
 	values(
-		v_id_vuelo, p_nro_ruta, p_fecha, p_hora,
+		p_nro_ruta, p_fecha, p_hora,
 		p_asientos, p_asientos
 	);
+	
+	returning id_vuelo into v_id_vuelo;
 
 	return v_id_vuelo;
 
