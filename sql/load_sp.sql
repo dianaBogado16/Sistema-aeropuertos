@@ -81,7 +81,7 @@ begin
 		p_asientos, p_asientos
 	);
 	
-	returning id_vuelo into v_id_vuelo;
+	returning id_vuelo into v_id_vuelo
 
 	return v_id_vuelo;
 
