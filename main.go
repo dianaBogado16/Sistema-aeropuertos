@@ -332,6 +332,16 @@ func loadBolt(dbname string) {
 		log.Fatal(err)
 	}
 	defer db.Close()
+
+	loadBoltData(db)
+}
+
+func loadBoltData(db *bolt.DB) {
+	loadBoltClientes(db)
+}
+
+func loadBoltClientes(db *bolt.DB) {
+	// Desarollar
 }
 
 func main() {
