@@ -30,3 +30,8 @@ alter table envio_email alter column id_email drop not null;
  -- Eliminar identidad tabla id reserva.
 alter table reserva_pasaje alter column id_reserva drop identity if exists;
 alter table reserva_pasaje alter column id_reserva drop not null;
+
+--Eliminar identidad tabla id vuelo
+alter table vuelo alter column id_vuelo drop identity if exists;
+alter table vuelo alter column id_vuelo drop not null;
+

@@ -1,7 +1,7 @@
-create trigger verificacion_de_ingreso_de_reserva
-before insert on reserva_pasaje
+create trigger email_reserva_pasaje
+after update on reserva_pasaje
 for each row
-execute function ingreso_reservas_trigger();
+execute function envio_email_reserva();
 
 create trigger email_checkin_trigger
 after update or insert on reserva_pasaje

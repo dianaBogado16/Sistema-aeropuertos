@@ -87,51 +87,106 @@ begin
 end;
 $$ language plpgsql;
 
--- Este trigger hace dos cosas. Mezcla la lógica de negocios de los pasajes con el email.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 -- Reserva
-create or replace function ingreso_reservas_trigger()
-returns trigger as
+create or replace function ingreso_reservas(n_id_vuelo int, n_id_cliente int, n_f_reserva timestamp)
+returns int as
 $$
 declare
 	op char(10) := 'reserva';
 	asientos int;
 	email_c text;
 	cuerpo_email text;
+	n_ruta int;
+	f_vuelo timestamp;
+	asientos_totales int;
+	
+	n_id_reserva int;
 
 begin
 
-	-- Estas excepciones no son necesarias. La base de datos se encarga de llamar a este trigger cada vez que pasa algo en la reserva, la base de datos pasa los datos de la fila nueva, no se "equivoca"
-	if not exists (select 1 from vuelo where id_vuelo=new.id_vuelo) then
-		---insert into error(operacion, id_vuelo, id_cliente, id_reserva, f_error, motivo)
-		--values(op, new.id_vuelo, new.id_cliente, new.id_reserva, localtimestamp(0), 'el vuelo no existe')
-		raise exception 'el vuelo no existe';
+	if not exists (select 1 from vuelo where id_vuelo=n_id_vuelo) then
+		
+		insert into error(operacion,id_vuelo, id_cliente, f_error, motivo)
+		values(op,n_id_vuelo, n_id_cliente, localtimestamp(0), 'Reserva : el vuelo no existe');
+		
+		return -1;
+		
 	end if;
-	if not exists (select 1 from cliente where id_cliente=new.id_cliente) then
-		--insert into error(operacion, id_vuelo, id_cliente, id_reserva, f_error, motivo)
-		--values(op, new.id_vuelo, new.id_cliente, new.id_reserva, localtimestamp(0), 'el cliente no existe')
-		raise exception 'el cliente no existe';
-	end if;
-
-	if (select nro_asientos_disponibles from vuelo where id_vuelo=new.id_vuelo) <= 0 then
-		--insert into error(operacion, id_vuelo, id_cliente, id_reserva, f_error, motivo)
-		--values(op, id_vuelo, id_cliente, id_reserva, localtimestamp(0), 'el vuelo ya esta lleno')
-		raise exception 'el vuelo ya esta lleno';
-	end if;
-
-	select nro_asientos_disponibles into asientos from vuelo where id_vuelo=new.id_vuelo for update;  --agregue el "for UPDATE" para el isolation (claudio)
-
-	asientos := asientos -1;
-
-	update vuelo set nro_asientos_disponibles = asientos where id_vuelo = new.id_vuelo;
-	cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo, 'reservado');
-	select email into email_c from cliente where id_cliente = new.id_cliente;
-	insert into envio_email(f_generacion,email_cliente,asunto,cuerpo,f_envio,estado)
-	values(localtimestamp(0),email_c,'CheapFlights - reserva de pasaje',cuerpo_email,localtimestamp(0),'reservado');
 	
-	return new;
+	select nro_ruta into n_ruta from vuelo where id_vuelo = n_id_vuelo;
+	select fecha_salida into f_vuelo from vuelo where id_vuelo = n_id_vuelo;
+	select nro_asientos_totales into asientos_totales from vuelo where id_vuelo = n_id_vuelo;
+	
+	if not exists (select 1 from cliente where id_cliente=n_id_cliente) then
+	
+		insert into error(operacion,nro_ruta,f_salida_vuelo,nro_asientos_totales,id_vuelo, id_cliente, f_error, motivo)
+		values(op,n_ruta,f_vuelo,asientos_totales,n_id_vuelo, n_id_cliente , localtimestamp(0), 'Reserva : el cliente no existe');
+		
+		return -1;
+		
+	end if;
+
+	if (select nro_asientos_disponibles from vuelo where id_vuelo=n_id_vuelo) <= 0 then
+	
+		insert into error(operacion,nro_ruta,f_salida_vuelo,nro_asientos_totales,id_vuelo, id_cliente, f_error, motivo)
+		values(op,n_ruta,f_vuelo,asientos_totales,n_id_vuelo, n_id_cliente, localtimestamp(0), 'Reserva : el vuelo ya esta lleno');
+		
+		return -1;
+		
+	end if;
+	
+	insert into reserva_pasaje(id_vuelo,id_cliente,f_reserva,nro_asiento,f_check_in,estado) 
+	values(n_id_vuelo,n_id_cliente,n_f_reserva,null,null,'reservado') 
+	returning id_reserva into n_id_reserva ;
+
+	select nro_asientos_disponibles into asientos from vuelo where id_vuelo=n_id_vuelo for update;  
+
+	asientos := asientos - 1;
+
+	update vuelo set nro_asientos_disponibles = asientos where id_vuelo = n_id_vuelo;
+	
+	return n_id_reserva;
 end;
 $$
 language plpgsql;
+
+
+
+create or replace function envio_email_reserva()
+returns trigger as $$
+
+declare
+	v_email_cliente text;
+	v_cuerpo_email text;
+	v_id_email int;
+
+begin
+
+	v_cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo, 'reserva');
+	select email into v_email_cliente from cliente where id_cliente = new.id_cliente;
+	insert into envio_email(f_generacion, email_cliente, asunto, cuerpo, f_envio, estado)
+	values(localtimestamp(0), v_email_cliente, 'CheapFlights - Check-in de Asiento', v_cuerpo_email, localtimestamp(0), 'reservado')
+	returning id_email into v_id_email;
+	
+	return new;
+
+end;
+$$ language plpgsql;
+
 
 
 create or replace function crear_cuerpo_email(p_id_reserva int, p_id_cliente int, p_id_vuelo int, p_operacion char(10))
@@ -141,7 +196,7 @@ declare
 	v_aeropuerto_origen aeropuerto%rowtype;
 	v_aeropuerto_destino aeropuerto%rowtype;
 	v_fecha_salida date;
-	v_hora_salida time;
+
 	v_nro_asiento int;
 
 begin
@@ -162,6 +217,10 @@ begin
 			where v.id_vuelo = p_id_vuelo
 		)
 	);
+	
+	select fecha_salida into v_fecha_salida from vuelo where id_vuelo = p_id_vuelo;
+	
+	
 
 	select nro_asiento into v_nro_asiento from reserva_pasaje where id_reserva = p_id_reserva;
 
@@ -181,7 +240,7 @@ begin
 			'Localidad Aeropuerto de destino: ' || v_aeropuerto_destino.localidad || chr(10) ||
 			'Provincia Aeropuerto de destino: ' || v_aeropuerto_destino.provincia || chr(10) ||
 			'Fecha de salida: ' || v_fecha_salida || chr(10) ||
-			'Hora de salida: ' || v_hora_salida || chr(10) ||
+
 
 			'Gracias por elegir CheapFlights.';
 
@@ -203,7 +262,6 @@ begin
 			'Localidad Aeropuerto de destino: ' || v_aeropuerto_destino.localidad || chr(10) ||
 			'Provincia Aeropuerto de destino: ' || v_aeropuerto_destino.provincia || chr(10) ||
 			'Fecha de salida: ' || v_fecha_salida || chr(10) ||
-			'Hora de salida: ' || v_hora_salida || chr(10) ||
 			'Número de asiento: ' || v_nro_asiento || chr(10) ||
 
 			'Gracias por elegir CheapFlights.';
@@ -226,7 +284,6 @@ begin
 			'Localidad Aeropuerto de destino: ' || v_aeropuerto_destino.localidad || chr(10) ||
 			'Provincia Aeropuerto de destino: ' || v_aeropuerto_destino.provincia || chr(10) ||
 			'Fecha de salida: ' || v_fecha_salida || chr(10) ||
-			'Hora de salida: ' || v_hora_salida || chr(10) ||
 
 			'Gracias por elegir CheapFlights.';
 

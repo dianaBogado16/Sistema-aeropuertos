@@ -291,13 +291,17 @@ func procesarOrdenApertura(db *sql.DB, datos Fila) {
 
 // Revisar como genera el ID de reserva ya que la última reserva exita se genera con un id = 6 y tendría que ser 4, es decir, aumentar id únicamente cuando se inserta en tabla.
 func procesarOrdenReserva(db *sql.DB, datos Fila) {
-	var r int
-	err := db.QueryRow(`insert into reserva_pasaje(id_vuelo,id_cliente,f_reserva,nro_asiento,f_check_in,estado) values($1,$2,$3,$4,$5,$6) returning id_reserva`, datos.idVuelo, datos.idCliente, time.Now().Format("2006/01/02 15:04"), nil, nil, nil).Scan(&r)
+	var idRe int
+	err := db.QueryRow(`select ingreso_reservas($1,$2,$3)`, datos.idVuelo, datos.idCliente, time.Now().Format("2006/01/02 15:04")).Scan(&idRe)
 
 	if err != nil {
-		fmt.Println("-1 , no se ha cargado la orden con el ID_orden:", datos.idOrden, err)
-	} else {
-		fmt.Println("Reserva creada existosamente, numero de reserva: ", r)
+		fmt.Println("-1 , no se ha cargado la orden con el ID_orden:", datos.idOrden)
+	}
+	
+	if idRe == -1{
+		fmt.Println("-1 , no se ha cargado la orden con el ID_orden:", datos.idOrden)
+	}else {
+		fmt.Println("Reserva creada existosamente, numero de reserva: ", idRe)
 	}
 }
 
