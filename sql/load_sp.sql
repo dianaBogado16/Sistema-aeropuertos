@@ -411,8 +411,7 @@ begin
 
 	-- Actualización del registro.
 	  update reserva_pasaje set
-	    estado = 'anulado',
-		  f_anulacion = localtimestamp(0)
+	    estado = 'anulado'
 	  where id_reserva = p_id_reserva;
 	
 	-- Incremento la cantidad de asientos totales.
@@ -438,7 +437,7 @@ declare
 begin
 	v_cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo, 'check-in');
 	select email into v_email_cliente from cliente where id_cliente = new.id_cliente;
-	insert into envio_email(f_generación, email_cliente, asunto, cuerpo, f_envio, estado)
+	insert into envio_email(f_generacion, email_cliente, asunto, cuerpo, f_envio, estado)
 	values(localtimestamp(0), v_email_cliente, 'CheapFlights - Anulación de Reserva', v_cuerpo_email, localtimestamp(0), 'anulado')
 	returning id_email into v_id_email;
 	return new;
