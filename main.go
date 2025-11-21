@@ -289,7 +289,7 @@ func procesarOrdenApertura(db *sql.DB, datos Fila) {
 	}
 }
 
-// Revisar como genera el ID de reserva ya que la última reserva exita se genera con un id = 6 y tendría que ser 4, es decir, aumentar id únicamente cuando se inserta en tabla.
+
 func procesarOrdenReserva(db *sql.DB, datos Fila) {
 	var idRe int
 	err := db.QueryRow(`select ingreso_reservas($1,$2,$3)`, datos.idVuelo, datos.idCliente, time.Now().Format("2006/01/02 15:04")).Scan(&idRe)
@@ -342,10 +342,60 @@ func loadBolt(dbname string) {
 
 func loadBoltData(db *bolt.DB) {
 	loadBoltClientes(db)
+	loadBoltAeropuerto(db)
 }
 
 func loadBoltClientes(db *bolt.DB) {
 	// Desarollar
+}
+
+func loadBoltAeropuerto(db *bolt.DB) error {
+	aero := []byte("aeropuerto")
+
+	dbPG, err := sql.Open("postgres", "user=postgres host=localhost dbname=aguirre_bogado_galarza_martinez_db1 sslmode=disable")
+	if err != nil {
+		log.Fatal(err)
+	}	
+	
+	rows, err := dbPG.Query(`select * from aeropuerto`)
+	if err != nil {
+		log.Fatalf("%s", err)
+	}
+	defer rows.Close()
+	
+	tx, err := db.Begin(true)
+	if err != nil{
+		return err
+	}
+	defer tx.Rollback()
+	
+	bucket , err := tx.CreateBucketIfNotExists(aero)
+	if err != nil {
+		return err
+	}
+	
+	for rows.Next(){
+		var a Aeropuerto
+		erro := rows.Scan(&a.IdAeropuerto,&a.Nombre,&a.Localidad,&a.Provincia)
+		
+		key := []byte(a.IdAeropuerto)
+		
+		value , erro:= json.Marshal(a)
+		if erro != nil{
+			return erro
+		}
+		
+		erro = bucket.Put(key,value)
+		if erro != nil{
+			return erro
+		}
+		
+	}
+	
+	if err := tx.Commit(); err != nil{
+		return err
+	}
+	return nil
 }
 
 func main() {
