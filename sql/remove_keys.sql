@@ -4,10 +4,6 @@
  alter table vuelo drop constraint vuelo_ruta_fk;
  alter table reserva_pasaje drop constraint reserva_vuelo_fk;
  alter table reserva_pasaje drop constraint reserva_cliente_fk;
- alter table error drop constraint error_ruta_fk;
- alter table error drop constraint error_vuelo_fk;
- alter table error drop constraint error_cliente_fk;
- alter table error drop constraint error_reserva_fk;
 
 
  -- PKs.
