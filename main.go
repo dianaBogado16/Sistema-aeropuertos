@@ -115,8 +115,8 @@ type Ruta struct {
 type Vuelo struct {
 	IdVuelo                int       `json:"id_vuelo"`
 	NroRuta                int       `json:"nro_ruta"`
-	FechaSalida            time.Time `json:"fecha_salida"`
-	HoraSalida             time.Time `json:"hora_salida"`
+	FechaSalida            string	 `json:"fecha_salida"`
+	HoraSalida             string	 `json:"hora_salida"`
 	NroAsientosTotales     int       `json:"nro_asientos_totales"`
 	NroAsientosDisponibles int       `json:"nro_asientos_disponibles"`
 }
@@ -352,6 +352,7 @@ func loadBoltData(db *bolt.DB) {
 	loadBoltClientes(db)
 	loadBoltRutas(db)
 	loadBoltAeropuerto(db)
+	loadBoltVuelos(db)
 }
 
 func loadBoltClientes(db *bolt.DB) {
@@ -391,44 +392,46 @@ func loadBoltClientes(db *bolt.DB) {
 	}
 }
 
-/*
+
 func loadBoltVuelos(db *bolt.DB) {
-	archivo := "data/vuelos.json"
-	data, err := os.ReadFile(archivo)
+	vuelo1 := Vuelo{1, 5050, "2025-11-30", "14:00:00", 170, 168}
+	vuelo2 := Vuelo{2, 5051, "2025-11-31", "15:00:00", 160, 158}
+	vuelo3 := Vuelo{3, 5052, "2025-12-01", "16:00:00", 165, 163}
+	
+	data, err := json.Marshal(vuelo1)
 	if err != nil {
 		log.Fatal(err)
 	}
-
-	var vuelo []Vuelo
-	err = json.Unmarshal(data, &vuelos)
+	CreateUpdate(db, "vuelo", []byte(strconv.Itoa(vuelo1.IdVuelo)), data)
+	
+	
+	data, err = json.Marshal(vuelo2)
 	if err != nil {
 		log.Fatal(err)
 	}
-
-	err = db.Update(func(tx *bolt.Tx) error {
-		bucket, err := tx.CreateBucketIfNotExists([]byte("Vuelos"))
-		if err != nil {
-			return err
-		}
-
-		for _, vuelo := range vuelos {
-			key := []byte(strconv.Itoa(vuelo.IdVuelo))
-			value, err := json.Marshal(vuelo)
-			if err != nil {
-				return err
-			}
-
-			if err := bucket.Put(key, value); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	CreateUpdate(db, "vuelo", []byte(strconv.Itoa(vuelo2.IdVuelo)), data)
+	
+	
+	
+	data, err = json.Marshal(vuelo3)
 	if err != nil {
-		log.Fatalf("Hay un error al intentar cargar el vuelo en bolt : %v", err)
+		log.Fatal(err)
 	}
+	CreateUpdate(db, "vuelo", []byte(strconv.Itoa(vuelo3.IdVuelo)), data)
+	
+	fmt.Printf("Vuelos creados:\n")
+	
+	resultado, err := ReadUnique(db, "vuelo", []byte(strconv.Itoa(vuelo1.IdVuelo)))
+	fmt.Printf("%s\n", resultado)
+	
+	resultado, err = ReadUnique(db, "vuelo", []byte(strconv.Itoa(vuelo2.IdVuelo)))
+	fmt.Printf("%s\n", resultado)
+	
+	resultado, err = ReadUnique(db, "vuelo", []byte(strconv.Itoa(vuelo3.IdVuelo)))
+	fmt.Printf("%s\n", resultado)
+
 }
-*/
+
 
 func loadBoltRutas(db *bolt.DB) {
 	archivo := "data/rutas.json"
@@ -516,6 +519,39 @@ func loadBoltAeropuerto(db *bolt.DB) error {
 	return nil
 }
 
+func CreateUpdate(db *bolt.DB, bucketName string, key []byte, value []byte) error {
+	tx, err := db.Begin(true)
+	if err != nil {
+		return err
+	}
+	
+	defer tx.Rollback()
+	
+	bucket, _ := tx.CreateBucketIfNotExists([]byte(bucketName))
+	err = bucket.Put(key, value)
+	
+	if err != nil {
+		return err
+	}
+	
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func ReadUnique(db *bolt.DB, bucketName string, key []byte) ([]byte, error) {
+	var buf []byte
+	
+	err := db.View(func(tx *bolt.Tx) error {
+		bucket := tx.Bucket([]byte(bucketName))
+		buf = bucket.Get(key)
+		return nil
+	})
+	
+	return buf, err
+}
+
 func main() {
 	var opcion int
 	running := true
@@ -565,7 +601,9 @@ func main() {
 		case 7:
 			initPruebas(db)
 		case 8:
+			fmt.Println("Base de datos BoltDB creada con èxito.")
 			loadBolt(dbname)
+			running = false
 		case 0:
 			fmt.Println("Saliendo...")
 			running = false
