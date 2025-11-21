@@ -14,6 +14,7 @@ import (
 	bolt "go.etcd.io/bbolt"
 )
 
+
 func createDatabase() {
 	db, err := sql.Open("postgres", "user=postgres host=localhost dbname=postgres sslmode=disable")
 	if err != nil {
@@ -342,6 +343,7 @@ func loadBolt(dbname string) {
 
 func loadBoltData(db *bolt.DB) {
 	loadBoltClientes(db)
+	loadBoltRutas(db)
 }
 
 func loadBoltClientes(db *bolt.DB) {
@@ -378,6 +380,44 @@ func loadBoltClientes(db *bolt.DB) {
 	})
 	if err != nil {
 		log.Fatalf("Hay un error al intentar cargar clientes en bolt : %v", err)
+	}
+}
+
+
+func loadBoltRutas(db *bolt.DB) {
+	archivo := "data/rutas.json"
+	data, err := os.ReadFile(archivo)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	var rutas []Ruta
+	err = json.Unmarshal(data, &rutas)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	err = db.Update(func(tx *bolt.Tx) error {
+		bucket, err := tx.CreateBucketIfNotExists([]byte("Rutas"))
+		if err != nil {
+			return err
+		}
+
+		for _, ruta := range rutas {
+			key := []byte(strconv.Itoa(ruta.NroRuta))
+			value, err := json.Marshal(ruta)
+			if err != nil {
+				return err
+			}
+
+			if err := bucket.Put(key, value); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		log.Fatalf("Hay un error al intentar cargar las rutas en bolt : %v", err)
 	}
 }
 
