@@ -431,28 +431,29 @@ func loadBoltVuelos(db *bolt.DB) {
 }
 */
 
-func loadBoltClientes(db *bolt.DB) {
-	archivo := "data/clientes.json"
+
+func loadBoltRutas(db *bolt.DB) {
+	archivo := "data/rutas.json"
 	data, err := os.ReadFile(archivo)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	var clientes []Cliente
-	err = json.Unmarshal(data, &clientes)
+	var rutas []Ruta
+	err = json.Unmarshal(data, &rutas)
 	if err != nil {
 		log.Fatal(err)
 	}
 
 	err = db.Update(func(tx *bolt.Tx) error {
-		bucket, err := tx.CreateBucketIfNotExists([]byte("Clientes"))
+		bucket, err := tx.CreateBucketIfNotExists([]byte("Rutas"))
 		if err != nil {
 			return err
 		}
 
-		for _, cliente := range clientes {
-			key := []byte(strconv.Itoa(cliente.IdCliente))
-			value, err := json.Marshal(cliente)
+		for _, ruta := range rutas {
+			key := []byte(strconv.Itoa(ruta.NroRuta))
+			value, err := json.Marshal(ruta)
 			if err != nil {
 				return err
 			}
@@ -464,7 +465,7 @@ func loadBoltClientes(db *bolt.DB) {
 		return nil
 	})
 	if err != nil {
-		log.Fatalf("Hay un error al intentar cargar clientes en bolt : %v", err)
+		log.Fatalf("Hay un error al intentar cargar las rutas en bolt : %v", err)
 	}
 }
 
