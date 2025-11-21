@@ -90,17 +90,6 @@ $$ language plpgsql;
 
 
 
-
-
-
-
-
-
-
-
-
-
-
 -- Reserva
 create or replace function ingreso_reservas(n_id_vuelo int, n_id_cliente int, n_f_reserva timestamp)
 returns int as
@@ -179,7 +168,7 @@ begin
 	v_cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo, 'reserva');
 	select email into v_email_cliente from cliente where id_cliente = new.id_cliente;
 	insert into envio_email(f_generacion, email_cliente, asunto, cuerpo, f_envio, estado)
-	values(localtimestamp(0), v_email_cliente, 'CheapFlights - Check-in de Asiento', v_cuerpo_email, localtimestamp(0), 'reservado')
+	values(localtimestamp(0), v_email_cliente, 'CheapFlights - Reserva de Pasaje', v_cuerpo_email, localtimestamp(0), 'reservado')
 	returning id_email into v_id_email;
 	
 	return new;
@@ -435,7 +424,7 @@ declare
   v_id_email int;
 
 begin
-	v_cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo, 'check-in');
+	v_cuerpo_email := crear_cuerpo_email(new.id_reserva, new.id_cliente, new.id_vuelo, 'anulacion');
 	select email into v_email_cliente from cliente where id_cliente = new.id_cliente;
 	insert into envio_email(f_generacion, email_cliente, asunto, cuerpo, f_envio, estado)
 	values(localtimestamp(0), v_email_cliente, 'CheapFlights - Anulación de Reserva', v_cuerpo_email, localtimestamp(0), 'anulado')

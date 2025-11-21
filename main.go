@@ -6,12 +6,14 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
 	_ "github.com/lib/pq"
 	bolt "go.etcd.io/bbolt"
 )
+
 
 func createDatabase() {
 	db, err := sql.Open("postgres", "user=postgres host=localhost dbname=postgres sslmode=disable")
@@ -111,6 +113,15 @@ type Ruta struct {
 	Duracion            string `json:"duracion"`
 }
 
+type Vuelo struct {
+	IdVuelo						int   		 `json:"id_vuelo"`
+	NroRuta						int    		 `json:"nro_ruta"`
+	FechaSalida					sql.date     `json:"fecha_salida"`
+	HoraSalida					sql.time     `json:"hora_salida"`	
+	NroAsientosTotales			int    		 `json:"nro_asientos_totales"`
+	NroAsientosDisponibles		int    		 `json:"nro_asientos_disponibles"`	
+}
+	
 type DatosPrueba struct {
 	IdOrden            int    `json:"id_orden"`
 	Operacion          string `json:"operacion"`
@@ -293,14 +304,13 @@ func procesarOrdenApertura(db *sql.DB, datos Fila) {
 func procesarOrdenReserva(db *sql.DB, datos Fila) {
 	var idRe int
 	err := db.QueryRow(`select ingreso_reservas($1,$2,$3)`, datos.idVuelo, datos.idCliente, time.Now().Format("2006/01/02 15:04")).Scan(&idRe)
-
 	if err != nil {
 		fmt.Println("-1 , no se ha cargado la orden con el ID_orden:", datos.idOrden)
 	}
-	
-	if idRe == -1{
+
+	if idRe == -1 {
 		fmt.Println("-1 , no se ha cargado la orden con el ID_orden:", datos.idOrden)
-	}else {
+	} else {
 		fmt.Println("Reserva creada existosamente, numero de reserva: ", idRe)
 	}
 }
@@ -342,11 +352,123 @@ func loadBolt(dbname string) {
 
 func loadBoltData(db *bolt.DB) {
 	loadBoltClientes(db)
+	loadBoltRutas(db)
 	loadBoltAeropuerto(db)
+
 }
 
 func loadBoltClientes(db *bolt.DB) {
-	// Desarollar
+	archivo := "data/clientes.json"
+	data, err := os.ReadFile(archivo)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	var clientes []Cliente
+	err = json.Unmarshal(data, &clientes)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	err = db.Update(func(tx *bolt.Tx) error {
+		bucket, err := tx.CreateBucketIfNotExists([]byte("Clientes"))
+		if err != nil {
+			return err
+		}
+
+		for _, cliente := range clientes {
+			key := []byte(strconv.Itoa(cliente.IdCliente))
+			value, err := json.Marshal(cliente)
+			if err != nil {
+				return err
+			}
+
+			if err := bucket.Put(key, value); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		log.Fatalf("Hay un error al intentar cargar clientes en bolt : %v", err)
+	}
+}
+
+/*
+func loadBoltVuelos(db *bolt.DB) {
+	archivo := "data/vuelos.json"
+	data, err := os.ReadFile(archivo)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	var vuelo []Vuelo
+	err = json.Unmarshal(data, &vuelos)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	err = db.Update(func(tx *bolt.Tx) error {
+		bucket, err := tx.CreateBucketIfNotExists([]byte("Vuelos"))
+		if err != nil {
+			return err
+		}
+
+		for _, vuelo := range vuelos {
+			key := []byte(strconv.Itoa(vuelo.IdVuelo))
+			value, err := json.Marshal(vuelo)
+			if err != nil {
+				return err
+			}
+
+			if err := bucket.Put(key, value); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		log.Fatalf("Hay un error al intentar cargar el vuelo en bolt : %v", err)
+	}
+}
+*/
+
+
+func loadBoltRutas(db *bolt.DB) {
+	archivo := "data/rutas.json"
+	data, err := os.ReadFile(archivo)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	var rutas []Ruta
+	err = json.Unmarshal(data, &rutas)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	err = db.Update(func(tx *bolt.Tx) error {
+		bucket, err := tx.CreateBucketIfNotExists([]byte("Rutas"))
+		if err != nil {
+			return err
+		}
+
+		for _, ruta := range rutas {
+			key := []byte(strconv.Itoa(ruta.NroRuta))
+			value, err := json.Marshal(ruta)
+			if err != nil {
+				return err
+			}
+
+			if err := bucket.Put(key, value); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		log.Fatalf("Hay un error al intentar cargar las rutas en bolt : %v", err)
+	}
 }
 
 func loadBoltAeropuerto(db *bolt.DB) error {
