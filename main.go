@@ -14,7 +14,6 @@ import (
 	bolt "go.etcd.io/bbolt"
 )
 
-
 func createDatabase() {
 	db, err := sql.Open("postgres", "user=postgres host=localhost dbname=postgres sslmode=disable")
 	if err != nil {
@@ -114,14 +113,14 @@ type Ruta struct {
 }
 
 type Vuelo struct {
-	IdVuelo						int   		 `json:"id_vuelo"`
-	NroRuta						int    		 `json:"nro_ruta"`
-	FechaSalida					sql.date     `json:"fecha_salida"`
-	HoraSalida					sql.time     `json:"hora_salida"`	
-	NroAsientosTotales			int    		 `json:"nro_asientos_totales"`
-	NroAsientosDisponibles		int    		 `json:"nro_asientos_disponibles"`	
+	IdVuelo                int       `json:"id_vuelo"`
+	NroRuta                int       `json:"nro_ruta"`
+	FechaSalida            time.Time `json:"fecha_salida"`
+	HoraSalida             time.Time `json:"hora_salida"`
+	NroAsientosTotales     int       `json:"nro_asientos_totales"`
+	NroAsientosDisponibles int       `json:"nro_asientos_disponibles"`
 }
-	
+
 type DatosPrueba struct {
 	IdOrden            int    `json:"id_orden"`
 	Operacion          string `json:"operacion"`
@@ -290,28 +289,27 @@ func procesarOrdenApertura(db *sql.DB, datos Fila) {
 
 	err := db.QueryRow(`select apertura_vuelo($1, $2, $3, $4)`, datos.nroRuta, f, h, datos.nroAsientosTotales).Scan(&idVuelo)
 	if err != nil {
-		fmt.Printf("Error al ejecutar la apertura para la orden %d: %v\n", datos.idOrden, err)
+		fmt.Printf("[APERTURA] Error al ejecutar la apertura para la orden %d\n", datos.idOrden)
 	}
 
 	if idVuelo == -1 {
-		fmt.Printf("Apertura RECHAZADA para la orden %d: %v\n", datos.idOrden, err)
+		fmt.Printf("[APERTURA] Rechazada para la orden %d.\n", datos.idOrden)
 	} else {
-		fmt.Printf("Apertura exitosa. Orden %d -> Vuelo %d \n", datos.idOrden, idVuelo)
+		fmt.Printf("[APERTURA] Orden %d: Apertura de vuelo con id %d se realizo con exito.\n", datos.idOrden, idVuelo)
 	}
 }
-
 
 func procesarOrdenReserva(db *sql.DB, datos Fila) {
 	var idRe int
 	err := db.QueryRow(`select ingreso_reservas($1,$2,$3)`, datos.idVuelo, datos.idCliente, time.Now().Format("2006/01/02 15:04")).Scan(&idRe)
 	if err != nil {
-		fmt.Println("-1 , no se ha cargado la orden con el ID_orden:", datos.idOrden)
+		fmt.Println("[RESERVA] -1, no se ha cargado la orden con el ID_orden:", datos.idOrden)
 	}
 
 	if idRe == -1 {
-		fmt.Println("-1 , no se ha cargado la orden con el ID_orden:", datos.idOrden)
+		fmt.Println("[RESERVA] -1, no se ha cargado la orden con el ID_orden:", datos.idOrden)
 	} else {
-		fmt.Println("Reserva creada existosamente, numero de reserva: ", idRe)
+		fmt.Println("[RESERVA] Creada existosamente, numero de reserva: ", idRe)
 	}
 }
 
@@ -319,10 +317,10 @@ func procesarOrdenCheckIn(db *sql.DB, datos Fila) {
 	var exito bool
 	err := db.QueryRow(`select check_in_asiento($1, $2, $3)`, datos.idReserva, datos.idCliente, datos.nroAsiento).Scan(&exito)
 	if err != nil {
-		fmt.Printf("Error al cargar el check-in para la orden %d: %v\n", datos.idOrden, err)
+		fmt.Printf("[CHECK-IN] Error al cargar el check-in para la orden %d. [ERROR] %v\n", datos.idOrden, err)
 	}
 	if exito {
-		fmt.Printf("Check-in para la orden %d -> %d se realizo con exito.\n", datos.idOrden, datos.idReserva.Int64)
+		fmt.Printf("[CHECK-IN] Orden %d: Check-in %d se realizo con exito.\n", datos.idOrden, datos.idReserva.Int64)
 	}
 }
 
@@ -330,10 +328,10 @@ func procesarOrdenAnulacion(db *sql.DB, datos Fila) {
 	var exito bool
 	err := db.QueryRow(`select anulacion_reserva($1, $2)`, datos.idReserva, datos.idCliente).Scan(&exito)
 	if err != nil {
-		fmt.Printf("Error al cargar la anulación para la orden %d: %v\n", datos.idOrden, err)
+		fmt.Printf("[ANULACIÓN] Error al cargar la anulación para la orden %d. [ERROR] %v\n", datos.idOrden, err)
 	}
 	if exito {
-		fmt.Printf("[ORDEN %d] Anulación de reserva %d se realizo con exito.\n", datos.idOrden, datos.idReserva.Int64)
+		fmt.Printf("[ANULACIÓN] Orden %d: Anulación de reserva %d se realizo con exito.\n", datos.idOrden, datos.idReserva.Int64)
 	}
 }
 
@@ -354,7 +352,6 @@ func loadBoltData(db *bolt.DB) {
 	loadBoltClientes(db)
 	loadBoltRutas(db)
 	loadBoltAeropuerto(db)
-
 }
 
 func loadBoltClientes(db *bolt.DB) {
@@ -433,7 +430,6 @@ func loadBoltVuelos(db *bolt.DB) {
 }
 */
 
-
 func loadBoltRutas(db *bolt.DB) {
 	archivo := "data/rutas.json"
 	data, err := os.ReadFile(archivo)
@@ -477,44 +473,44 @@ func loadBoltAeropuerto(db *bolt.DB) error {
 	dbPG, err := sql.Open("postgres", "user=postgres host=localhost dbname=aguirre_bogado_galarza_martinez_db1 sslmode=disable")
 	if err != nil {
 		log.Fatal(err)
-	}	
-	
+	}
+
 	rows, err := dbPG.Query(`select * from aeropuerto`)
 	if err != nil {
 		log.Fatalf("%s", err)
 	}
 	defer rows.Close()
-	
+
 	tx, err := db.Begin(true)
-	if err != nil{
-		return err
-	}
-	defer tx.Rollback()
-	
-	bucket , err := tx.CreateBucketIfNotExists(aero)
 	if err != nil {
 		return err
 	}
-	
-	for rows.Next(){
-		var a Aeropuerto
-		erro := rows.Scan(&a.IdAeropuerto,&a.Nombre,&a.Localidad,&a.Provincia)
-		
-		key := []byte(a.IdAeropuerto)
-		
-		value , erro:= json.Marshal(a)
-		if erro != nil{
-			return erro
-		}
-		
-		erro = bucket.Put(key,value)
-		if erro != nil{
-			return erro
-		}
-		
+	defer tx.Rollback()
+
+	bucket, err := tx.CreateBucketIfNotExists(aero)
+	if err != nil {
+		return err
 	}
-	
-	if err := tx.Commit(); err != nil{
+
+	for rows.Next() {
+		var a Aeropuerto
+		erro := rows.Scan(&a.IdAeropuerto, &a.Nombre, &a.Localidad, &a.Provincia)
+
+		key := []byte(a.IdAeropuerto)
+
+		value, erro := json.Marshal(a)
+		if erro != nil {
+			return erro
+		}
+
+		erro = bucket.Put(key, value)
+		if erro != nil {
+			return erro
+		}
+
+	}
+
+	if err := tx.Commit(); err != nil {
 		return err
 	}
 	return nil
