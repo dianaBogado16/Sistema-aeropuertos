@@ -262,10 +262,3 @@ También resulto muy valiosa la experiencia de utilizar GitLab para mantener el 
 trabajar de manera colaborativa al aprender a usar la herramienta GitLab con la que no
 habiamos tenido tanto contacto anteriormente.
 Ademas de lograr una compresión mas solida del desarrollo de aplicaciones que interactuan con bases de datos reales.
-
-
-
-
-
-
->>>>>>> Stashed changes
