@@ -407,9 +407,12 @@ func loadBoltClientes(db *bolt.DB) {
 func loadBoltVuelos(db *bolt.DB) {
 	vuelo1 := Vuelo{1, 5050, "2025-11-30", "14:00:00", 170, 168}
 	vuelo2 := Vuelo{2, 5051, "2025-11-31", "15:00:00", 160, 158}
-	vuelo3 := Vuelo{3, 5052, "2025-12-01", "16:00:00", 165, 163}
+	vuelo3 := Vuelo{3, 5052, "2025-12-01", "16:30:00", 165, 163}
+	vuelo4 := Vuelo{4, 5100, "2025-12-03", "14:30:00", 155, 150}
+	vuelo5 := Vuelo{5, 5500, "2025-12-06", "15:00:00", 120, 117}
+	vuelo6 := Vuelo{6, 5505, "2025-12-21", "16:00:00", 145, 121}
 
-	vuelos := []Vuelo{vuelo1, vuelo2, vuelo3}
+	vuelos := []Vuelo{vuelo1, vuelo2, vuelo3, vuelo4, vuelo5, vuelo6}
 
 	for _, vuelo := range vuelos {
 		data, err := json.Marshal(vuelo)
@@ -524,11 +527,12 @@ func loadBoltAeropuerto(db *bolt.DB) error {
 func loadBoltReservas(db *bolt.DB) {
 	reserva1 := Reserva{1, 1, 4, "2025-12-01", 63, "2025-12-03", "reservado"}
 	reserva2 := Reserva{2, 2, 5, "2025-12-13", 85, "2025-12-14", "reservado"}
-	reserva3 := Reserva{3, 4, 1, "2025-12-24", 12, "2025-12-25", "confirmado"}
-	reserva4 := Reserva{4, 3, 2, "2025-12-25", 34, "2025-12-27", "confirmado"}
-	reserva5 := Reserva{5, 5, 6, "2025-12-31", 46, "2025-12-31", "confirmado"}
+	reserva3 := Reserva{3, 2, 3, "2025-12-15", 85, "2025-12-17", "reservado"}
+	reserva4 := Reserva{4, 4, 1, "2025-12-24", 12, "2025-12-25", "confirmado"}
+	reserva5 := Reserva{5, 3, 2, "2025-12-25", 34, "2025-12-27", "confirmado"}
+	reserva6 := Reserva{6, 5, 6, "2025-12-31", 46, "2025-12-31", "confirmado"}
 
-	reservas := []Reserva{reserva1, reserva2, reserva3, reserva4, reserva5}
+	reservas := []Reserva{reserva1, reserva2, reserva3, reserva4, reserva5, reserva6}
 
 	for _, reserva := range reservas {
 		data, err := json.Marshal(reserva)
@@ -551,6 +555,25 @@ func loadBoltReservas(db *bolt.DB) {
 	fmt.Printf("...\n")
 	fmt.Printf("Reservas agregadas a BoltDB.\n")
 	fmt.Printf("  					\n")
+}
+
+func printBucketAeropuerto(db *bolt.DB) {
+	log.SetFlags(0) // para que no sean las fechas en cada uno de los aeropuertos
+	db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket([]byte("aeropuerto"))
+		if b == nil {
+			log.Println("Bucket no encontrado")
+			return nil
+		}
+		log.Println("Aeropuertos Guardados: \n")
+		err := b.ForEach(func(_, v []byte) error {
+			log.Printf("%s\n", v)
+			return nil
+		})
+		log.Println("...\n Aeropuertos Agregados a BoltDB")
+		log.Println("									\n")
+		return err
+	})
 }
 
 func CreateUpdate(db *bolt.DB, bucketName string, key []byte, value []byte) error {
@@ -583,24 +606,6 @@ func ReadUnique(db *bolt.DB, bucketName string, key []byte) ([]byte, error) {
 	})
 
 	return buf, err
-}
-
-func printBucketAeropuerto(db *bolt.DB) {
-	log.SetFlags(0) // para que no sean las fechas en cada uno de los aeropuertos
-	db.View(func(tx *bolt.Tx) error {
-		b := tx.Bucket([]byte("aeropuerto"))
-		if b == nil {
-			log.Println("Bucket no encontrado")
-			return nil
-		}
-		log.Println("Aeropuertos Guardos")
-		err := b.ForEach(func(_, v []byte) error {
-			log.Printf("%s\n", v)
-			return nil
-		})
-		log.Println("...\n Aeropuertos Agregados a BoltDB")
-		return err
-	})
 }
 
 func main() {
