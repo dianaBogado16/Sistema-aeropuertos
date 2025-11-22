@@ -33,12 +33,11 @@ rutas que utilizan los aviones.
 Ademas de encargarse de informar a los clientes cuando se realice una reserva
 un check-in o una anulación de algun pasaje.
 
-
 ---
-<a name="descripcion" >
+<a name="descripcion">
 
 ## Descripción
-	Se  abordan conceptos fundamentales incluyendo el uso del lenguaje de programación **Go**,
+Se  abordan conceptos fundamentales incluyendo el uso del lenguaje de programación **Go**,
 la creación de estructuras de datos en **SQL** aprendiendo su sintaxis y el manejo de archivos
 JSON como medio de entrada y salida de información, ademas de afianzar
 los conocimientos sobre control de versiones al ir actualizando semana a semana
@@ -194,7 +193,8 @@ La carga de datos en **BoltDB** nos permitió comparar mediante la práctica com
 en comparación a lo que estuvimos trabajando anteriormente. Luego de guardar la información dentro de buckets, observamos la diferencia
 principal con **Sql** al ofrecer una estructura más flexible.
 
-```Carga de Datos manual.
+#### Carga de datos manual.
+```go
 func loadBoltVuelos(db *bolt.DB) {
 	vuelo1 := Vuelo{1, 5050, "2025-11-30", "14:00:00", 170, 168}
 	...
@@ -211,7 +211,8 @@ func loadBoltVuelos(db *bolt.DB) {
 ...
 ```
 
-```Carga de Datos desde Json.
+#### Carga de datos desde json.
+```go
 func loadBoltRutas(db *bolt.DB) {
 	archivo := "data/rutas.json"
 	data, err := os.ReadFile(archivo)
@@ -235,6 +236,18 @@ func loadBoltRutas(db *bolt.DB) {
 	}
 ...
 ```
+
+
+### Triggers
+
+```sql
+create trigger email_reserva_pasaje
+after update on reserva_pasaje
+for each row
+...
+``` 
+
+Los triggers toman importancia para la tabla envio_email. Cuando una reserva es creada correctamente mediante el ** Stored Procedure** correspondiente, se inserta un nuevo registroautomáticamente en la tabla anteriormente dicho. Así como sucede para la reserva de un nuevo pasaje también ocurre para su cancelación y check-in de asiento. A diferencia de los stored procedures, no toman parámetros y se les puede indicar si deben ser ejecutados antes o luego de una inserción y/o actualización de un registro.
 
 ---
 <a name="conclusion">
