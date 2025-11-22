@@ -63,6 +63,25 @@ utilizando Linux. El entorno nos permitió trabajar de forma aislada y trabajar 
 de Linux como la terminal, la gestion de directorios y la ejecucion de comandos necesarios
 para compilar cosas como el menu principal del trabajo que esta en un archivo Go. 
 
+
+Para la decisión de el isolation level se considero para la función de apertura_vuelo 
+utilizar el nivel predetermindo de isolation de postgres(read Committed) debido que la funcion no tiene 
+no realiza modificacion a tabla y no es problema que se ingresen dos aperturas al mismo tiempo
+ni modifica algun recursos compartidos críticos.
+
+En cambio con reseva_pasaje y anulacion_reserva se prefierio el isolation level "serializable" debido que
+ambas funciones modifican una variable con valor limitado que necesitan precisos(asientos_disponibles), 
+con el serializable permitiria que las transferencias sean secuenciales y evitando conflictos de concurrencia
+y desinformacion de la cantidad de asientos disponibles, con la desventaja de el overhead adicional.
+
+por ultimo el metodo check-in-reserva, que se opto por utilizar tambien serialible, 
+porque si dos transferencia buscan alterar el estado del pasaje de reservado a check-in o incluso a anulado,
+pero tambien si buscan reservar el mismo asiento, la ejecucion secuencia de las transferencias evitaria que 
+una transferencia "pise" el valor de las otra, como por ejemplo si se realiza un check-in y una anulacion .
+
+No obtante, tambien se penso en utilizar el repeatable read con un for update en las zonas criticas
+de la funcion pero no se utilizo por falta de comprension sobre las diferencia con la serializable 
+
 ---
 <a name="implementacion" >
 ## Implementación
@@ -82,5 +101,3 @@ Ademas de lograr una compresión mas solida del desarrollo de aplicaciones que i
 
 
 ---
-
-## Conclusión
