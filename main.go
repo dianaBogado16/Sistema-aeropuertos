@@ -549,8 +549,28 @@ func loadBoltAeropuerto(db *bolt.DB) error {
 	if err := tx.Commit(); err != nil {
 		return err
 	}
+	printBucketAeropuerto(db)
 	return nil
 }
+
+func printBucketAeropuerto(db *bolt.DB) {
+	log.SetFlags(0) // para que no sean las fechas en cada uno de los aeropuertos
+	db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket([]byte("aeropuerto"))
+		if b == nil {
+			log.Println("Bucket no encontrado")
+			return nil
+		}
+		log.Println("Aeropuertos Guardos")
+		err := b.ForEach(func(_, v []byte) error {
+			log.Printf("%s\n", v)
+			return nil
+		})
+
+		return err
+	})
+}
+
 
 func CreateUpdate(db *bolt.DB, bucketName string, key []byte, value []byte) error {
 	tx, err := db.Begin(true)
