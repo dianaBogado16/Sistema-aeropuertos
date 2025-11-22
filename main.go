@@ -378,7 +378,31 @@ func loadBoltClientes(db *bolt.DB) {
 		CreateUpdate(db, "cliente", key, value)
 	}
 
-	fmt.Printf("Clientes agregados a BoltDB.\n")
+	fmt.Printf("  					\n")
+	fmt.Printf("Clientes creades:\n")
+	
+	resultado, err := ReadUnique(db, "cliente", []byte(strconv.Itoa(1)))
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%s\n", resultado)
+
+	
+	resultado, err = ReadUnique(db, "cliente", []byte(strconv.Itoa(2)))
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%s\n", resultado)	
+	
+	resultado, err = ReadUnique(db, "cliente", []byte(strconv.Itoa(3)))
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%s\n", resultado)
+	
+	fmt.Printf("...\n")
+	fmt.Printf("Clientes agregades a BoltDB.\n")
+	fmt.Printf("  					\n")
 }
 
 func loadBoltVuelos(db *bolt.DB) {
@@ -403,7 +427,8 @@ func loadBoltVuelos(db *bolt.DB) {
 		log.Fatal(err)
 	}
 	CreateUpdate(db, "vuelo", []byte(strconv.Itoa(vuelo3.IdVuelo)), data)
-
+	
+	fmt.Printf("  					\n")
 	fmt.Printf("Vuelos creados:\n")
 
 	resultado, err := ReadUnique(db, "vuelo", []byte(strconv.Itoa(vuelo1.IdVuelo)))
@@ -424,7 +449,9 @@ func loadBoltVuelos(db *bolt.DB) {
 	}
 	fmt.Printf("%s\n", resultado)
 	
+	fmt.Printf("...\n")	
 	fmt.Printf("Vuelos agregados a BoltDB.\n")
+	fmt.Printf("  					\n")
 }
 
 func loadBoltRutas(db *bolt.DB) {
@@ -459,7 +486,6 @@ func loadBoltRutas(db *bolt.DB) {
 	}
 	fmt.Printf("%s\n", resultado)
 
-	
 	resultado, err = ReadUnique(db, "ruta", []byte(strconv.Itoa(5051)))
 	if err != nil {
 		log.Fatal(err)
@@ -472,8 +498,7 @@ func loadBoltRutas(db *bolt.DB) {
 	}
 	fmt.Printf("%s\n", resultado)
 	
-	
-
+	fmt.Printf("...\n")
 	fmt.Printf("Rutas agregadas a BoltDB.\n")
 	fmt.Printf("  					\n")
 }
