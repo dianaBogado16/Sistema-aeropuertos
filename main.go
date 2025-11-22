@@ -121,6 +121,16 @@ type Vuelo struct {
 	NroAsientosDisponibles int    `json:"nro_asientos_disponibles"`
 }
 
+type Reserva struct {
+	IdReserva            int   		`json:"id_reserva"`
+	IdVuelo              int   	 	`json:"id_vuelo"`
+	IdCliente            int    	`json:"id_cliente"`
+	FechaReserva         string 	`json:"id_fecha_reserva"`
+	NroAsiento         	 int 		`json:"nro_asiento"`
+	FechaCheckIn         string 	`json:"fecha_check_in"`
+	Estado         		 string		`json:"estado"`
+}
+
 type DatosPrueba struct {
 	IdOrden            int    `json:"id_orden"`
 	Operacion          string `json:"operacion"`
@@ -353,6 +363,7 @@ func loadBoltData(db *bolt.DB) {
 	loadBoltRutas(db)
 	loadBoltAeropuerto(db)
 	loadBoltVuelos(db)
+	loadBoltReservas(db)
 }
 
 func loadBoltClientes(db *bolt.DB) {
@@ -551,6 +562,47 @@ func loadBoltAeropuerto(db *bolt.DB) error {
 	}
 	return nil
 }
+
+
+func loadBoltReservas(db *bolt.DB) {
+	reserva1 := Reserva{1, 1, 4, "2025-12-01", 63, "2025-12-03","reservado"}
+	reserva2 := Reserva{2, 2, 5, "2025-12-24", 85, "2025-12-31" ,"reservado"}
+
+	data, err := json.Marshal(reserva1)
+	if err != nil {
+		log.Fatal(err)
+	}
+	CreateUpdate(db, "reserva", []byte(strconv.Itoa(reserva1.IdReserva)), data)
+
+	data, err = json.Marshal(reserva2)
+	if err != nil {
+		log.Fatal(err)
+	}
+	CreateUpdate(db, "reserva", []byte(strconv.Itoa(reserva2.IdReserva)), data)
+
+	
+	fmt.Printf("  					\n")
+	fmt.Printf("Reservas creadas:\n")
+
+	resultado, err := ReadUnique(db, "reserva", []byte(strconv.Itoa(reserva1.IdReserva)))
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%s\n", resultado)
+
+	resultado, err = ReadUnique(db, "reserva", []byte(strconv.Itoa(reserva2.IdReserva)))
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%s\n", resultado)
+
+
+	
+	fmt.Printf("...\n")	
+	fmt.Printf("Reservas agregadas a BoltDB.\n")
+	fmt.Printf("  					\n")
+}
+
 
 func CreateUpdate(db *bolt.DB, bucketName string, key []byte, value []byte) error {
 	tx, err := db.Begin(true)
