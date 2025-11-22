@@ -423,6 +423,8 @@ func loadBoltVuelos(db *bolt.DB) {
 		log.Fatal(err)
 	}
 	fmt.Printf("%s\n", resultado)
+	
+	fmt.Printf("Vuelos agregados a BoltDB.\n")
 }
 
 func loadBoltRutas(db *bolt.DB) {
@@ -438,28 +440,42 @@ func loadBoltRutas(db *bolt.DB) {
 		log.Fatal(err)
 	}
 
-	err = db.Update(func(tx *bolt.Tx) error {
-		bucket, err := tx.CreateBucketIfNotExists([]byte("Rutas"))
+	for _, ruta := range rutas {
+		key := []byte(strconv.Itoa(ruta.NroRuta))
+		value, err := json.Marshal(ruta)
 		if err != nil {
-			return err
+			log.Fatal(err)
 		}
 
-		for _, ruta := range rutas {
-			key := []byte(strconv.Itoa(ruta.NroRuta))
-			value, err := json.Marshal(ruta)
-			if err != nil {
-				return err
-			}
-
-			if err := bucket.Put(key, value); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		log.Fatalf("Hay un error al intentar cargar las rutas en bolt : %v", err)
+		CreateUpdate(db, "ruta", key, value)
 	}
+	
+	fmt.Printf("  					\n")
+	fmt.Printf("Rutas creadas:\n")
+	
+	resultado, err := ReadUnique(db, "ruta", []byte(strconv.Itoa(5050)))
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%s\n", resultado)
+
+	
+	resultado, err = ReadUnique(db, "ruta", []byte(strconv.Itoa(5051)))
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%s\n", resultado)	
+	
+	resultado, err = ReadUnique(db, "ruta", []byte(strconv.Itoa(5100)))
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%s\n", resultado)
+	
+	
+
+	fmt.Printf("Rutas agregadas a BoltDB.\n")
+	fmt.Printf("  					\n")
 }
 
 func loadBoltAeropuerto(db *bolt.DB) error {
