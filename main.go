@@ -389,7 +389,6 @@ func loadBoltClientes(db *bolt.DB) {
 		CreateUpdate(db, "cliente", key, value)
 	}
 
-	fmt.Printf("  					\n")
 	fmt.Printf("Clientes creades:\n")
 	
 	resultado, err := ReadUnique(db, "cliente", []byte(strconv.Itoa(1)))
@@ -439,7 +438,6 @@ func loadBoltVuelos(db *bolt.DB) {
 	}
 	CreateUpdate(db, "vuelo", []byte(strconv.Itoa(vuelo3.IdVuelo)), data)
 	
-	fmt.Printf("  					\n")
 	fmt.Printf("Vuelos creados:\n")
 
 	resultado, err := ReadUnique(db, "vuelo", []byte(strconv.Itoa(vuelo1.IdVuelo)))
@@ -488,7 +486,6 @@ func loadBoltRutas(db *bolt.DB) {
 		CreateUpdate(db, "ruta", key, value)
 	}
 	
-	fmt.Printf("  					\n")
 	fmt.Printf("Rutas creadas:\n")
 	
 	resultado, err := ReadUnique(db, "ruta", []byte(strconv.Itoa(5050)))
@@ -566,7 +563,10 @@ func loadBoltAeropuerto(db *bolt.DB) error {
 
 func loadBoltReservas(db *bolt.DB) {
 	reserva1 := Reserva{1, 1, 4, "2025-12-01", 63, "2025-12-03","reservado"}
-	reserva2 := Reserva{2, 2, 5, "2025-12-24", 85, "2025-12-31" ,"reservado"}
+	reserva2 := Reserva{2, 2, 5, "2025-12-13", 85, "2025-12-14" ,"reservado"}
+	reserva3 := Reserva{3, 4, 1, "2025-12-24", 12, "2025-12-25" ,"confirmado"}
+	reserva4 := Reserva{4, 3, 2, "2025-12-25", 34, "2025-12-27" ,"confirmado"}
+	reserva5 := Reserva{5, 5, 6, "2025-12-31", 46, "2025-12-31" ,"confirmado"}
 
 	data, err := json.Marshal(reserva1)
 	if err != nil {
@@ -578,11 +578,34 @@ func loadBoltReservas(db *bolt.DB) {
 	if err != nil {
 		log.Fatal(err)
 	}
+	
 	CreateUpdate(db, "reserva", []byte(strconv.Itoa(reserva2.IdReserva)), data)
+	
+	
+	data, err = json.Marshal(reserva3)
+	if err != nil {
+		log.Fatal(err)
+	}
+	CreateUpdate(db, "reserva", []byte(strconv.Itoa(reserva3.IdReserva)), data)
+	
+	
+	data, err = json.Marshal(reserva4)
+	if err != nil {
+		log.Fatal(err)
+	}
+	CreateUpdate(db, "reserva", []byte(strconv.Itoa(reserva4.IdReserva)), data)
+	
+	
+	data, err = json.Marshal(reserva5)
+	if err != nil {
+		log.Fatal(err)
+	}
+	CreateUpdate(db, "reserva", []byte(strconv.Itoa(reserva5.IdReserva)), data)
 
 	
-	fmt.Printf("  					\n")
 	fmt.Printf("Reservas creadas:\n")
+	fmt.Printf("  					\n")
+	fmt.Printf("Reservados: \n")
 
 	resultado, err := ReadUnique(db, "reserva", []byte(strconv.Itoa(reserva1.IdReserva)))
 	if err != nil {
@@ -595,7 +618,27 @@ func loadBoltReservas(db *bolt.DB) {
 		log.Fatal(err)
 	}
 	fmt.Printf("%s\n", resultado)
-
+	
+	fmt.Printf("  					\n")
+	fmt.Printf("Confirmados: \n")
+	
+	resultado, err = ReadUnique(db, "reserva", []byte(strconv.Itoa(reserva3.IdReserva)))
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%s\n", resultado)
+	
+	resultado, err = ReadUnique(db, "reserva", []byte(strconv.Itoa(reserva4.IdReserva)))
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%s\n", resultado)
+	
+	resultado, err = ReadUnique(db, "reserva", []byte(strconv.Itoa(reserva5.IdReserva)))
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%s\n", resultado)
 
 	fmt.Printf("...\n")	
 	fmt.Printf("Reservas agregadas a BoltDB.\n")
