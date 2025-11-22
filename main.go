@@ -122,13 +122,13 @@ type Vuelo struct {
 }
 
 type Reserva struct {
-	IdReserva            int   		`json:"id_reserva"`
-	IdVuelo              int   	 	`json:"id_vuelo"`
-	IdCliente            int    	`json:"id_cliente"`
-	FechaReserva         string 	`json:"id_fecha_reserva"`
-	NroAsiento         	 int 		`json:"nro_asiento"`
-	FechaCheckIn         string 	`json:"fecha_check_in"`
-	Estado         		 string		`json:"estado"`
+	IdReserva    int    `json:"id_reserva"`
+	IdVuelo      int    `json:"id_vuelo"`
+	IdCliente    int    `json:"id_cliente"`
+	FechaReserva string `json:"id_fecha_reserva"`
+	NroAsiento   int    `json:"nro_asiento"`
+	FechaCheckIn string `json:"fecha_check_in"`
+	Estado       string `json:"estado"`
 }
 
 type DatosPrueba struct {
@@ -390,26 +390,15 @@ func loadBoltClientes(db *bolt.DB) {
 	}
 
 	fmt.Printf("Clientes creades:\n")
-	
-	resultado, err := ReadUnique(db, "cliente", []byte(strconv.Itoa(1)))
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("%s\n", resultado)
 
-	
-	resultado, err = ReadUnique(db, "cliente", []byte(strconv.Itoa(2)))
-	if err != nil {
-		log.Fatal(err)
+	for i := range clientes {
+		resultado, err := ReadUnique(db, "cliente", []byte(strconv.Itoa(clientes[i].IdCliente)))
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Printf("%s\n", resultado)
 	}
-	fmt.Printf("%s\n", resultado)	
-	
-	resultado, err = ReadUnique(db, "cliente", []byte(strconv.Itoa(3)))
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("%s\n", resultado)
-	
+
 	fmt.Printf("...\n")
 	fmt.Printf("Clientes agregades a BoltDB.\n")
 	fmt.Printf("  					\n")
@@ -420,45 +409,27 @@ func loadBoltVuelos(db *bolt.DB) {
 	vuelo2 := Vuelo{2, 5051, "2025-11-31", "15:00:00", 160, 158}
 	vuelo3 := Vuelo{3, 5052, "2025-12-01", "16:00:00", 165, 163}
 
-	data, err := json.Marshal(vuelo1)
-	if err != nil {
-		log.Fatal(err)
-	}
-	CreateUpdate(db, "vuelo", []byte(strconv.Itoa(vuelo1.IdVuelo)), data)
+	vuelos := []Vuelo{vuelo1, vuelo2, vuelo3}
 
-	data, err = json.Marshal(vuelo2)
-	if err != nil {
-		log.Fatal(err)
+	for _, vuelo := range vuelos {
+		data, err := json.Marshal(vuelo)
+		if err != nil {
+			log.Fatal(err)
+		}
+		CreateUpdate(db, "vuelo", []byte(strconv.Itoa(vuelo.IdVuelo)), data)
 	}
-	CreateUpdate(db, "vuelo", []byte(strconv.Itoa(vuelo2.IdVuelo)), data)
-
-	data, err = json.Marshal(vuelo3)
-	if err != nil {
-		log.Fatal(err)
-	}
-	CreateUpdate(db, "vuelo", []byte(strconv.Itoa(vuelo3.IdVuelo)), data)
-	
 	fmt.Printf("Vuelos creados:\n")
 
-	resultado, err := ReadUnique(db, "vuelo", []byte(strconv.Itoa(vuelo1.IdVuelo)))
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("%s\n", resultado)
+	for i := range vuelos {
+		resultado, err := ReadUnique(db, "vuelo", []byte(strconv.Itoa(vuelos[i].IdVuelo)))
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Printf("%s\n", resultado)
 
-	resultado, err = ReadUnique(db, "vuelo", []byte(strconv.Itoa(vuelo2.IdVuelo)))
-	if err != nil {
-		log.Fatal(err)
 	}
-	fmt.Printf("%s\n", resultado)
 
-	resultado, err = ReadUnique(db, "vuelo", []byte(strconv.Itoa(vuelo3.IdVuelo)))
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("%s\n", resultado)
-	
-	fmt.Printf("...\n")	
+	fmt.Printf("...\n")
 	fmt.Printf("Vuelos agregados a BoltDB.\n")
 	fmt.Printf("  					\n")
 }
@@ -485,27 +456,16 @@ func loadBoltRutas(db *bolt.DB) {
 
 		CreateUpdate(db, "ruta", key, value)
 	}
-	
-	fmt.Printf("Rutas creadas:\n")
-	
-	resultado, err := ReadUnique(db, "ruta", []byte(strconv.Itoa(5050)))
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("%s\n", resultado)
 
-	resultado, err = ReadUnique(db, "ruta", []byte(strconv.Itoa(5051)))
-	if err != nil {
-		log.Fatal(err)
+	fmt.Printf("Rutas creadas:\n")
+
+	for i := range rutas {
+		resultado, err := ReadUnique(db, "ruta", []byte(strconv.Itoa(rutas[i].NroRuta)))
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Printf("%s\n", resultado)
 	}
-	fmt.Printf("%s\n", resultado)	
-	
-	resultado, err = ReadUnique(db, "ruta", []byte(strconv.Itoa(5100)))
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("%s\n", resultado)
-	
 	fmt.Printf("...\n")
 	fmt.Printf("Rutas agregadas a BoltDB.\n")
 	fmt.Printf("  					\n")
@@ -562,89 +522,36 @@ func loadBoltAeropuerto(db *bolt.DB) error {
 }
 
 func loadBoltReservas(db *bolt.DB) {
-	reserva1 := Reserva{1, 1, 4, "2025-12-01", 63, "2025-12-03","reservado"}
-	reserva2 := Reserva{2, 2, 5, "2025-12-13", 85, "2025-12-14" ,"reservado"}
-	reserva3 := Reserva{3, 4, 1, "2025-12-24", 12, "2025-12-25" ,"confirmado"}
-	reserva4 := Reserva{4, 3, 2, "2025-12-25", 34, "2025-12-27" ,"confirmado"}
-	reserva5 := Reserva{5, 5, 6, "2025-12-31", 46, "2025-12-31" ,"confirmado"}
+	reserva1 := Reserva{1, 1, 4, "2025-12-01", 63, "2025-12-03", "reservado"}
+	reserva2 := Reserva{2, 2, 5, "2025-12-13", 85, "2025-12-14", "reservado"}
+	reserva3 := Reserva{3, 4, 1, "2025-12-24", 12, "2025-12-25", "confirmado"}
+	reserva4 := Reserva{4, 3, 2, "2025-12-25", 34, "2025-12-27", "confirmado"}
+	reserva5 := Reserva{5, 5, 6, "2025-12-31", 46, "2025-12-31", "confirmado"}
 
-	data, err := json.Marshal(reserva1)
-	if err != nil {
-		log.Fatal(err)
-	}
-	CreateUpdate(db, "reserva", []byte(strconv.Itoa(reserva1.IdReserva)), data)
+	reservas := []Reserva{reserva1, reserva2, reserva3, reserva4, reserva5}
 
-	data, err = json.Marshal(reserva2)
-	if err != nil {
-		log.Fatal(err)
+	for _, reserva := range reservas {
+		data, err := json.Marshal(reserva)
+		if err != nil {
+			log.Fatal(err)
+		}
+		CreateUpdate(db, "reserva", []byte(strconv.Itoa(reserva.IdReserva)), data)
 	}
-	
-	CreateUpdate(db, "reserva", []byte(strconv.Itoa(reserva2.IdReserva)), data)
-	
-	
-	data, err = json.Marshal(reserva3)
-	if err != nil {
-		log.Fatal(err)
-	}
-	CreateUpdate(db, "reserva", []byte(strconv.Itoa(reserva3.IdReserva)), data)
-	
-	
-	data, err = json.Marshal(reserva4)
-	if err != nil {
-		log.Fatal(err)
-	}
-	CreateUpdate(db, "reserva", []byte(strconv.Itoa(reserva4.IdReserva)), data)
-	
-	
-	data, err = json.Marshal(reserva5)
-	if err != nil {
-		log.Fatal(err)
-	}
-	CreateUpdate(db, "reserva", []byte(strconv.Itoa(reserva5.IdReserva)), data)
 
-	
 	fmt.Printf("Reservas creadas:\n")
-	fmt.Printf("  					\n")
-	fmt.Printf("Reservados: \n")
 
-	resultado, err := ReadUnique(db, "reserva", []byte(strconv.Itoa(reserva1.IdReserva)))
-	if err != nil {
-		log.Fatal(err)
+	for _, reserva := range reservas {
+		resultado, err := ReadUnique(db, "reserva", []byte(strconv.Itoa(reserva.IdReserva)))
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Printf("%s\n", resultado)
 	}
-	fmt.Printf("%s\n", resultado)
 
-	resultado, err = ReadUnique(db, "reserva", []byte(strconv.Itoa(reserva2.IdReserva)))
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("%s\n", resultado)
-	
-	fmt.Printf("  					\n")
-	fmt.Printf("Confirmados: \n")
-	
-	resultado, err = ReadUnique(db, "reserva", []byte(strconv.Itoa(reserva3.IdReserva)))
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("%s\n", resultado)
-	
-	resultado, err = ReadUnique(db, "reserva", []byte(strconv.Itoa(reserva4.IdReserva)))
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("%s\n", resultado)
-	
-	resultado, err = ReadUnique(db, "reserva", []byte(strconv.Itoa(reserva5.IdReserva)))
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Printf("%s\n", resultado)
-
-	fmt.Printf("...\n")	
+	fmt.Printf("...\n")
 	fmt.Printf("Reservas agregadas a BoltDB.\n")
 	fmt.Printf("  					\n")
 }
-
 
 func CreateUpdate(db *bolt.DB, bucketName string, key []byte, value []byte) error {
 	tx, err := db.Begin(true)
